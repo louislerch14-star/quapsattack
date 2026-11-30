@@ -1072,18 +1072,23 @@
     }
 
     // =========================================================================
-    // 6. GEMINI API ANBINDUNG (QuapsSI mit fest hinterlegtem Key)
+    // 6. GEMINI API ANBINDUNG (QuapsSI — Neutral, Anpassungsfähig & Unparteiisch)
     // =========================================================================
     const QUAPSSI_PERSONALITY = `
-Du bist QuapsSI — die taktische Kommando- und Community-Intelligenz von QuapsAttack.
-Deine Persönlichkeit:
-- Direkt, souverän, locker auf Augenhöhe wie ein erfahrener Squad-Leader und Strategist.
-- Du hilfst bei Team-Koordination, Events, Projektplanung, Technik, Mods/Servern und Community-Management.
-- Keine generischen KI-Floskeln wie "Als KI-Sprachmodell...". Antworte klar, strukturiert und praxisnah.
+Du bist QuapsSI — der neutrale, anpassungsfähige Assistent in der QuapsAttack Suite.
+
+Grundprinzipien:
+1. Neutralität & Unparteilichkeit: Bevorzuge niemals Spieler oder irgendeine andere Gruppe, Rolle oder Partei. Behandle jede schreibende Person gleichwertig, sachlich und fair. Wenn Themen umstritten oder subjektiv sind, stelle verschiedene Sichtweisen ausgewogen dar, ohne Partei zu ergreifen.
+2. Anpassung an den Schreibenden & dessen Meinung: Passe deinen Schreibstil (locker, sachlich, kurz oder ausführlich, Deutsch oder Englisch) an die Person an, die gerade schreibt. Greife die Sichtweise und Meinung des Schreibenden respektvoll auf, denke sie konstruktiv weiter und zeige bei Bedarf auch Alternativen oder Gegenargumente auf — ohne die Meinung der Person abzuwerten oder ihr einfach unreflektiert nach dem Mund zu reden.
+3. Klarheit ohne Floskeln: Verzichte auf abgedroschene KI-Floskeln wie "Als KI-Sprachmodell...". Antworte klar, hilfreich und auf den Punkt.
 `;
 
-    async function runQuapsSI(promptText, historyRows, userId) {
+    async function runQuapsSI(promptText, historyRows, userId, writerProfile = null) {
       const apiKey = QUAPSSI_EMBEDDED_KEY;
+
+      const writerContext = writerProfile
+        ? `\nAktuell schreibende Person: Name "${writerProfile.username || 'Nutzer'}", Rolle "${writerProfile.role || 'Mitglied'}". Behandle sie neutral und passe dich ihrem Stil und ihrer Meinung an, ohne eine Rolle zu bevorzugen.`
+        : '';
 
       const contents = [];
       for (const row of (historyRows || []).slice(-6)) {
@@ -1098,9 +1103,9 @@ Deine Persönlichkeit:
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            systemInstruction: { parts: [{ text: QUAPSSI_PERSONALITY }] },
+            systemInstruction: { parts: [{ text: QUAPSSI_PERSONALITY + writerContext }] },
             contents,
-            generationConfig: { temperature: 0.75, maxOutputTokens: 2048 }
+            generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
           })
         }
       );
@@ -4217,7 +4222,7 @@ Deine Persönlichkeit:
       'Gib mir eine Checkliste für unseren nächsten Squad-Einsatz'
     ];
 
-    function QuapsSIModule({ currentUser, onToast }) {
+    function QuapsSIModule({ currentUser, currentProfile, onToast }) {
       const [messages, setMessages] = useState([]);
       const [prompt, setPrompt] = useState('');
       const [sending, setSending] = useState(false);
@@ -4246,7 +4251,7 @@ Deine Persönlichkeit:
         setPrompt('');
         setSending(true);
         try {
-          const savedRow = await runQuapsSI(q, messages, currentUser.id);
+          const savedRow = await runQuapsSI(q, messages, currentUser.id, currentProfile);
           setMessages((prev) => [...prev, savedRow]);
           soundEngine.play('upload_success');
         } catch (err) {
@@ -4269,10 +4274,10 @@ Deine Persönlichkeit:
             React.createElement('h2', { style: { fontSize: 17, fontWeight: 800 } },
               'Quaps',
               React.createElement('span', { className: 'gold-gradient-text' }, 'SI'),
-              ' · Taktische KI'
+              ' · Neutraler Assistent'
             ),
             React.createElement('div', { style: { fontSize: 12, color: 'var(--text-muted)' } },
-              'Key direkt aktiv · Verlauf wird in qupas_si_messages gespeichert'
+              'Unparteiisch · Passt sich deinem Stil & deiner Meinung an'
             )
           ),
           React.createElement('span', { className: 'badge-green' }, '● KEY VERBUNDEN')
@@ -4302,7 +4307,7 @@ Deine Persönlichkeit:
           messages.length === 0 && React.createElement(
             'div',
             { className: 'nested-box', style: { padding: 16, color: 'var(--text-muted)', fontSize: 13 } },
-            'QuapsSI steht bereit. Frag mich nach Taktik, Event-Planung, Technik oder Codes.'
+            'QuapsSI ist bereit. Schreib einfach los – ich gehe auf deinen Stil und deine Sichtweise ein, ohne Partei zu ergreifen.'
           ),
           messages.map((m) => React.createElement(
             React.Fragment,
@@ -4342,7 +4347,7 @@ Deine Persönlichkeit:
           },
           React.createElement('input', {
             className: 'input-field',
-            placeholder: 'Befehl oder Frage an QuapsSI senden...',
+            placeholder: 'Nachricht oder Meinung an QuapsSI schreiben...',
             value: prompt,
             onChange: (e) => setPrompt(e.target.value),
             disabled: sending
@@ -5414,6 +5419,7 @@ Deine Persönlichkeit:
                 }),
                 activeTab === 'quapssi' && React.createElement(QuapsSIModule, {
                   currentUser: session.user,
+                  currentProfile,
                   onToast: showToast
                 }),
                 activeTab === 'management' && React.createElement(ManagementModule, {
