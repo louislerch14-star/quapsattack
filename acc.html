@@ -147,43 +147,49 @@
     <!-- ACCOUNT ERSTELLEN FORM -->
     <form id="form-register" onsubmit="handleRegister(event)" class="space-y-4">
       <div>
-        <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">E-Mail (nur @quapsattack.airbusfan.de)</label>
+        <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Echte E-Mail-Adresse</label>
         <input
           id="reg-email"
           type="email"
           required
-          pattern="^[^@\s]+@quapsattack\.airbusfan\.de$"
-          title="Bitte eine E-Mail-Adresse mit @quapsattack.airbusfan.de verwenden"
-          placeholder="name@quapsattack.airbusfan.de"
+          autocomplete="email"
+          placeholder="dein.name@gmail.com"
           class="glass-input"
         />
       </div>
       <div>
         <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Neues Passwort</label>
-        <input id="reg-password" type="password" required minlength="6" placeholder="Mindestens 6 Zeichen" class="glass-input" />
+        <input id="reg-password" type="password" required minlength="6" autocomplete="new-password" placeholder="Mindestens 6 Zeichen" class="glass-input" />
       </div>
       <div>
         <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Passwort bestätigen</label>
-        <input id="reg-password-confirm" type="password" required minlength="6" placeholder="Passwort wiederholen" class="glass-input" />
+        <input id="reg-password-confirm" type="password" required minlength="6" autocomplete="new-password" placeholder="Passwort wiederholen" class="glass-input" />
       </div>
       <button id="btn-register" type="submit" class="btn-primary">Account erstellen</button>
     </form>
 
     <!-- PASSWORT RESETTEN FORM -->
     <form id="form-reset" onsubmit="handleResetPassword(event)" class="space-y-4 hidden">
-      <div>
-        <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Account E-Mail</label>
-        <input id="reset-email" type="email" required placeholder="name@quapsattack.airbusfan.de" class="glass-input" />
+      <div id="reset-request-fields" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Deine registrierte E-Mail</label>
+          <input id="reset-email" type="email" autocomplete="email" placeholder="dein.name@gmail.com" class="glass-input" />
+        </div>
+        <p class="text-[11px] text-[var(--text-sub)]">
+          Du bekommst einen Reset-Link an deine echte E-Mail geschickt. Wenn du schon über den Reset-Link auf der Seite bist, kannst du direkt unten ein neues Passwort setzen.
+        </p>
       </div>
-      <div>
-        <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Neues Passwort</label>
-        <input id="reset-password" type="password" required minlength="6" placeholder="Neues Passwort eingeben" class="glass-input" />
+      <div id="reset-new-pw-fields" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Neues Passwort (bei aktivem Reset-Link)</label>
+          <input id="reset-password" type="password" minlength="6" autocomplete="new-password" placeholder="Neues Passwort eingeben" class="glass-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Neues Passwort bestätigen</label>
+          <input id="reset-password-confirm" type="password" minlength="6" autocomplete="new-password" placeholder="Neues Passwort wiederholen" class="glass-input" />
+        </div>
       </div>
-      <div>
-        <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Neues Passwort bestätigen</label>
-        <input id="reset-password-confirm" type="password" required minlength="6" placeholder="Neues Passwort wiederholen" class="glass-input" />
-      </div>
-      <button id="btn-reset" type="submit" class="btn-primary">Passwort zurücksetzen</button>
+      <button id="btn-reset" type="submit" class="btn-primary">Reset-Link senden / Passwort setzen</button>
     </form>
 
     <p id="status-msg" class="text-xs mt-4 text-center hidden"></p>
@@ -197,8 +203,9 @@
   <script>
     const SUPABASE_URL = "https://xibaufkxapezpuvszpxf.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhpYmF1Zmt4YXBlenB1dnN6cHhmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjEwNzUsImV4cCI6MjEwMzkzNzA3NX0.Tv3IKj95iBsGy5TGTosb7mMT-d_sySuu7QZ4RpNhB5E";
-    const ALLOWED_DOMAIN = "@quapsattack.airbusfan.de";
-    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let isRecoverySession = false;
 
     function switchMode(mode) {
       const tabReg = document.getElementById("tab-register");
@@ -235,9 +242,8 @@
       el.textContent = "";
     }
 
-    function isAllowedRegisterEmail(email) {
-      const parts = email.split("@");
-      return parts.length === 2 && parts[0].length > 0 && email.endsWith(ALLOWED_DOMAIN);
+    function isValidRealEmail(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
     }
 
     async function handleRegister(e) {
@@ -250,46 +256,47 @@
       const btn = document.getElementById("btn-register");
 
       if (!email || !pw) {
-        return showStatus("Bitte E-Mail und Passwort ausfüllen, bro! 💀", true);
+        return showStatus("Bitte deine echte E-Mail und ein Passwort eingeben, bro! 💀", true);
       }
-      if (!isAllowedRegisterEmail(email)) {
-        return showStatus(`Nur E-Mails mit ${ALLOWED_DOMAIN} sind erlaubt, digger! 😢`, true);
+      if (!isValidRealEmail(email)) {
+        return showStatus("Bitte gib eine gültige echte E-Mail-Adresse an, digger! 😢", true);
       }
       if (pw !== pwConfirm) {
         return showStatus("Passwörter stimmen nicht überein, digger! 😢", true);
       }
 
       btn.disabled = true;
-      btn.textContent = "Wird erstellt...";
+      btn.textContent = "Wird angelegt...";
 
       try {
-        const { data: existing, error: selectErr } = await sb
-          .from("allowed_users")
-          .select("email")
-          .eq("email", email)
-          .maybeSingle();
+        const { data, error } = await sb.auth.signUp({
+          email: email,
+          password: pw,
+          options: {
+            emailRedirectTo: window.location.origin + window.location.pathname
+          }
+        });
 
-        if (selectErr) {
-          throw new Error(selectErr.message);
+        if (error) {
+          throw new Error(error.message);
         }
 
-        if (existing) {
-          showStatus("Diese E-Mail existiert schon, bro! Nutze 'Passwort resetten'. 😉", true);
-          return;
+        // Optional: Echte Mail auch in Tabelle `profiles` speichern (falls Tabelle + RLS vorhanden)
+        if (data?.user?.id) {
+          await sb.from("profiles").upsert(
+            { id: data.user.id, email: email },
+            { onConflict: "id" }
+          );
         }
 
-        const { error: insertErr } = await sb
-          .from("allowed_users")
-          .insert({ email: email, password: pw });
-
-        if (insertErr) {
-          throw new Error(insertErr.message);
+        if (data?.session) {
+          showStatus("Account wurde direkt in Supabase angelegt, digger! 😉", false);
+        } else {
+          showStatus("Account in Supabase angelegt! Check dein Postfach und bestätige die E-Mail, bro. 😉", false);
         }
-
-        showStatus("Account ist am Start, digger! Du kannst dich jetzt einloggen. 😉", false);
         document.getElementById("form-register").reset();
       } catch (err) {
-        showStatus(`Fehler beim Erstellen, bro: ${err.message} 😢`, true);
+        showStatus(`Fehler bei der Registrierung, bro: ${err.message} 😢`, true);
       } finally {
         btn.disabled = false;
         btn.textContent = "Account erstellen";
@@ -305,50 +312,57 @@
       const pwConfirm = document.getElementById("reset-password-confirm").value;
       const btn = document.getElementById("btn-reset");
 
-      if (!email || !pw) {
-        return showStatus("Bitte E-Mail und neues Passwort eingeben, digger! 💀", true);
-      }
-      if (pw !== pwConfirm) {
-        return showStatus("Die neuen Passwörter passen nicht zusammen, bro! 😢", true);
-      }
-
       btn.disabled = true;
-      btn.textContent = "Wird gesetzt...";
+      btn.textContent = "Wird verarbeitet...";
 
       try {
-        const { data: existing, error: selectErr } = await sb
-          .from("allowed_users")
-          .select("email")
-          .eq("email", email)
-          .maybeSingle();
+        if (isRecoverySession || pw.length > 0) {
+          if (!pw || pw.length < 6) {
+            throw new Error("Das neue Passwort muss mindestens 6 Zeichen haben.");
+          }
+          if (pw !== pwConfirm) {
+            throw new Error("Die neuen Passwörter passen nicht zusammen.");
+          }
 
-        if (selectErr) {
-          throw new Error(selectErr.message);
-        }
+          const { error: updateErr } = await sb.auth.updateUser({ password: pw });
+          if (updateErr) {
+            throw new Error(updateErr.message);
+          }
 
-        if (!existing) {
-          showStatus("Kein Account mit dieser E-Mail gefunden, digger! 😢", true);
+          showStatus("Neues Passwort wurde in Supabase gesetzt, digger! 😉", false);
+          document.getElementById("form-reset").reset();
+          isRecoverySession = false;
           return;
         }
 
-        const { error: updateErr } = await sb
-          .from("allowed_users")
-          .update({ password: pw })
-          .eq("email", email);
-
-        if (updateErr) {
-          throw new Error(updateErr.message);
+        if (!email || !isValidRealEmail(email)) {
+          throw new Error("Bitte gib deine registrierte E-Mail-Adresse ein.");
         }
 
-        showStatus("Passwort wurde erfolgreich geändert, bro! 😉", false);
-        document.getElementById("form-reset").reset();
+        const { error: resetErr } = await sb.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + window.location.pathname
+        });
+
+        if (resetErr) {
+          throw new Error(resetErr.message);
+        }
+
+        showStatus("Reset-Link wurde an deine E-Mail geschickt, bro! 😉", false);
       } catch (err) {
         showStatus(`Fehler beim Resetten, digger: ${err.message} 😢`, true);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Passwort zurücksetzen";
+        btn.textContent = "Reset-Link senden / Passwort setzen";
       }
     }
+
+    sb.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        isRecoverySession = true;
+        switchMode("reset");
+        showStatus("Reset-Link erkannt! Gib jetzt dein neues Passwort ein, digger. 😉", false);
+      }
+    });
   </script>
 </body>
 </html>
