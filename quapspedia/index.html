@@ -154,6 +154,14 @@
             line-height: 1.6;
         }
 
+        .hero-actions {
+            margin-top: 22px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+        }
+
         /* Toolbar & Search */
         .toolbar {
             width: 100%;
@@ -214,6 +222,8 @@
 
         @media (max-width: 768px) {
             .main-grid { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 2.05rem; }
+            .hero-actions { flex-direction: column; align-items: stretch; }
         }
 
         /* Glassmorphism Card Style */
@@ -229,7 +239,7 @@
             transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.3s ease;
             display: flex;
             flex-direction: column;
-            justify-content: between;
+            justify-content: space-between;
             position: relative;
         }
 
@@ -296,11 +306,16 @@
             border: 1px solid var(--demo-btn-border);
             color: #fff;
             padding: 10px 18px;
-            border-radius: 10px;
+            border-radius: 12px;
             font-weight: 600;
-            font-size: 0.85rem;
+            font-size: 0.88rem;
             cursor: pointer;
             transition: all 0.2s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
         }
 
         .btn-secondary:hover {
@@ -432,7 +447,7 @@
 
     <!-- Header Navigation -->
     <header>
-        <a href="#" class="brand">
+        <a href="/index.html" class="brand">
             <img src="./unnamed.jpg" alt="Quapspedia Logo">
             QUAPS<span>PEDIA</span>
         </a>
@@ -444,9 +459,14 @@
     </header>
 
     <!-- Hero Section -->
-    <section class="hero">
-        <h1 id="hero-title">Wissensdatenbank & <span>Projektdokumentation</span></h1>
-        <p id="hero-subtitle">Erforsche alle Quapswelten, versteckte Server-Geheimnisse und detaillierte Spieler-Profile an einem Ort.</p>
+    <section class="hero" data-reveal>
+        <h1 id="hero-title" data-i18n="hero-title">Wissensdatenbank & <span>Projektdokumentation</span></h1>
+        <p id="hero-subtitle" data-i18n="hero-sub">Erforsche alle Quapswelten, versteckte Server-Geheimnisse und detaillierte Spieler-Profile an einem Ort.</p>
+        <div class="hero-actions">
+            <a href="/index.html" class="btn-primary" data-i18n="hero-back-home">🏠 Zurück zur Startseite</a>
+            <a href="https://drive.google.com/file/d/1BcKsVinGCCXw32Wg8v0pWCHs_NkQF90T/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="btn-secondary" data-i18n="hero-cta">⬇️ App & Download starten</a>
+            <a href="/si/index.html" class="btn-secondary" data-i18n="hero-si">🤖 QuapsSI starten</a>
+        </div>
     </section>
 
     <!-- Admin Status Banner -->
