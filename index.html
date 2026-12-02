@@ -50,7 +50,7 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding-bottom: 64px;
+            padding-bottom: 72px;
             overflow-x: hidden;
             position: relative;
         }
@@ -273,10 +273,6 @@
             gap: 24px;
         }
 
-        .span-full {
-            grid-column: 1 / -1;
-        }
-
         @media (max-width: 900px) {
             .main-grid { grid-template-columns: 1fr; }
             .hero h1 { font-size: 2.1rem; }
@@ -348,6 +344,7 @@
             text-decoration: none;
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 8px;
         }
 
@@ -370,6 +367,7 @@
             text-decoration: none;
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 8px;
         }
 
@@ -378,77 +376,169 @@
             transform: translateY(-2px);
         }
 
-        /* AI Assistant Box */
-        .ai-badge {
-            font-family: 'JetBrains Mono', monospace;
+        /* Runder AI-Button unten links */
+        .ai-corner-widget {
+            position: fixed;
+            bottom: 22px;
+            left: 22px;
+            z-index: 40;
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .ai-orb-btn {
+            width: 78px;
+            height: 78px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #1b1b30, #0d0d18);
+            border: 2px solid rgba(239, 68, 68, 0.65);
+            box-shadow:
+                0 10px 30px rgba(0, 0, 0, 0.65),
+                0 0 22px rgba(239, 68, 68, 0.35);
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            font-family: inherit;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+        }
+
+        .ai-orb-btn:hover {
+            transform: scale(1.06);
+            border-color: var(--gold);
+            box-shadow:
+                0 12px 34px rgba(0, 0, 0, 0.75),
+                0 0 24px rgba(245, 197, 24, 0.35);
+        }
+
+        .ai-orb-icon {
+            font-size: 1.25rem;
+            line-height: 1;
+        }
+
+        .ai-orb-label {
             font-size: 0.72rem;
-            padding: 4px 10px;
-            border-radius: 999px;
-            background: rgba(239, 68, 68, 0.16);
-            border: 1px solid rgba(239, 68, 68, 0.4);
-            color: #fca5a5;
+            font-weight: 800;
+            letter-spacing: 0.2px;
+            color: #fff;
+        }
+
+        /* Ausklappbares AI-Chat-Panel */
+        .ai-panel {
+            width: min(370px, calc(100vw - 44px));
+            background: rgba(16, 16, 29, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-radius: 18px;
+            padding: 16px;
+            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.78);
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .ai-panel.open {
+            display: flex;
+            animation: aiPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes aiPopIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .ai-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 8px;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .ai-close-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #fff;
+            border-radius: 8px;
+            padding: 3px 8px;
+            font-size: 0.78rem;
+            cursor: pointer;
         }
 
         .ai-quick-actions {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 14px;
+            gap: 6px;
         }
 
         .ai-chip {
             background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.14);
             color: #fff;
-            padding: 7px 12px;
-            border-radius: 10px;
-            font-size: 0.82rem;
+            padding: 5px 9px;
+            border-radius: 8px;
+            font-size: 0.75rem;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: background 0.18s ease;
         }
 
         .ai-chip:hover {
-            background: rgba(239, 68, 68, 0.22);
-            border-color: rgba(239, 68, 68, 0.5);
+            background: rgba(239, 68, 68, 0.24);
         }
 
-        .ai-output {
-            background: rgba(10, 10, 18, 0.72);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 14px;
-            padding: 16px;
+        .ai-chat-log {
+            background: rgba(8, 8, 15, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 12px;
             min-height: 110px;
-            max-height: 290px;
+            max-height: 220px;
             overflow-y: auto;
-            font-size: 0.9rem;
-            line-height: 1.6;
+            font-size: 0.84rem;
+            line-height: 1.55;
             color: var(--text-sub);
-            margin-bottom: 12px;
             white-space: pre-line;
         }
 
-        .ai-output strong { color: #fff; }
+        .ai-chat-log strong { color: #fff; }
 
         .ai-form {
             display: flex;
-            gap: 10px;
+            gap: 8px;
         }
 
         .ai-input {
             flex: 1;
-            background: rgba(255, 255, 255, 0.05);
+            background: rgba(255, 255, 255, 0.06);
             border: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 12px;
-            padding: 11px 14px;
+            border-radius: 10px;
+            padding: 9px 12px;
             color: #fff;
-            font-size: 0.9rem;
+            font-size: 0.84rem;
             outline: none;
             font-family: inherit;
         }
 
-        .ai-input:focus {
-            border-color: var(--gold);
+        .ai-input:focus { border-color: var(--gold); }
+
+        .ai-send-btn {
+            background: var(--accent);
+            border: none;
+            border-radius: 10px;
+            padding: 9px 14px;
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.82rem;
+            cursor: pointer;
         }
 
         [data-reveal] {
@@ -489,7 +579,6 @@
         </a>
         <div class="nav-links">
             <a href="/quapspedia/index.html" class="nav-btn" data-i18n="nav-quapspedia">📚 Quapspedia</a>
-            <a href="/si/index.html" class="nav-btn" data-i18n="nav-si">🤖 QuapsSI</a>
             <a href="/downloads" target="_blank" rel="noopener noreferrer" class="nav-btn" data-i18n="nav-download">🔗 Downloads</a>
             <a href="/management" class="nav-btn" data-i18n="nav-management">💼 Management</a>
             <button class="nav-btn" id="langToggle">🌐 EN / DE</button>
@@ -503,7 +592,6 @@
         <div class="hero-actions">
             <a href="https://drive.google.com/file/d/1BcKsVinGCCXw32Wg8v0pWCHs_NkQF90T/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="btn-primary" data-i18n="hero-cta">⬇️ App & Download starten</a>
             <a href="/quapspedia/index.html" class="btn-secondary" data-i18n="hero-quapspedia">📚 Quapspedia öffnen</a>
-            <a href="/si/index.html" class="btn-secondary" data-i18n="hero-si">🤖 QuapsSI starten</a>
         </div>
     </section>
 
@@ -539,39 +627,10 @@
                 <div class="desc" data-i18n="feat1-desc">Alle Dokumentationen zu unseren Welten sowie Spieler-Profile und Skins auf einen Blick.</div>
             </a>
 
-            <a href="/si/index.html" class="demo-box">
-                <div class="title" data-i18n="feat2-title">🤖 QuapsSI Assistent</div>
-                <div class="desc" data-i18n="feat2-desc">Direkter Zugang zu QuapsSI für schnelle Tipps und Unterstützung rund ums Projekt.</div>
-            </a>
-
             <div class="demo-box">
                 <div class="title" data-i18n="feat3-title">⚙️ Performance Client</div>
                 <div class="desc" data-i18n="feat3-desc">Unser Modpack läuft zu 100% Client-side. Zocke überall mit max FPS & geiler Optik.</div>
             </div>
-        </div>
-
-        <!-- Column 3 (Full Width): QuapsSI Page Assistant -->
-        <div class="preview-glass span-full" data-reveal id="ai-assistant">
-            <h2>
-                <span>✨ <span data-i18n="ai-title">QuapsSI Seiten-Assistent</span></span>
-                <span class="ai-badge" data-i18n="ai-badge">SMART HUB AI</span>
-            </h2>
-
-            <div class="ai-quick-actions">
-                <button type="button" class="ai-chip" onclick="runAiAction('summarize')" data-i18n="ai-chip-sum">📝 Seite zusammenfassen</button>
-                <button type="button" class="ai-chip" onclick="runAiAction('client')" data-i18n="ai-chip-client">⚙️ Was macht der Client?</button>
-                <button type="button" class="ai-chip" onclick="runAiAction('links')" data-i18n="ai-chip-links">🧭 Wo finde ich was?</button>
-                <button type="button" class="ai-chip" onclick="runAiAction('translate')" data-i18n="ai-chip-trans">🌐 Kurz-Info übersetzen</button>
-            </div>
-
-            <div class="ai-output" id="ai-output">
-                Frag mich direkt etwas zur Seite oder klick oben auf „Seite zusammenfassen“!
-            </div>
-
-            <form class="ai-form" onsubmit="handleAiQuestion(event)">
-                <input type="text" id="ai-question-input" class="ai-input" placeholder="Stell eine Frage zu Quaps Attack, Modpack, Welten oder Downloads..." required>
-                <button type="submit" class="btn-primary" data-i18n="ai-ask-btn">Fragen</button>
-            </form>
         </div>
 
     </main>
@@ -581,18 +640,46 @@
         &copy; 2026 Quapsattack Infrastructure • Powered by airbusfan.de.
     </footer>
 
+    <!-- Runder AI-Button unten links + Ausklapp-Chat -->
+    <div class="ai-corner-widget" id="ai-widget">
+        <button type="button" class="ai-orb-btn" id="ai-orb-toggle" aria-expanded="false" aria-controls="ai-panel">
+            <span class="ai-orb-icon">✨</span>
+            <span class="ai-orb-label" data-i18n="ai-orb">Frag AI</span>
+        </button>
+
+        <div class="ai-panel" id="ai-panel" role="dialog" aria-label="Seiten-Assistent">
+            <div class="ai-panel-header">
+                <span>✨ <span data-i18n="ai-panel-title">Seiten-Assistent</span></span>
+                <button type="button" class="ai-close-btn" id="ai-close-btn">✕</button>
+            </div>
+
+            <div class="ai-quick-actions">
+                <button type="button" class="ai-chip" onclick="runAiAction('summarize')" data-i18n="ai-chip-sum">📝 Seite zusammenfassen</button>
+                <button type="button" class="ai-chip" onclick="runAiAction('client')" data-i18n="ai-chip-client">⚙️ Was macht der Client?</button>
+                <button type="button" class="ai-chip" onclick="runAiAction('links')" data-i18n="ai-chip-links">🧭 Wo finde ich was?</button>
+            </div>
+
+            <div class="ai-chat-log" id="ai-chat-log">
+                Hey! Ich kann dir diese Seite zusammenfassen oder Fragen zum Projekt, Modpack und Download beantworten.
+            </div>
+
+            <form class="ai-form" onsubmit="handleAiQuestion(event)">
+                <input type="text" id="ai-input" class="ai-input" placeholder="Frag etwas zur Seite..." required>
+                <button type="submit" class="ai-send-btn" data-i18n="ai-send">OK</button>
+            </form>
+        </div>
+    </div>
+
     <script>
         const translations = {
             de: {
                 "nav-quapspedia": "📚 Quapspedia",
-                "nav-si": "🤖 QuapsSI",
                 "nav-download": "🔗 Downloads",
                 "nav-management": "💼 Management",
                 "hero-title": "Willkommen bei <br><span>Quaps Attack</span>",
                 "hero-sub": "Echte Vanilla-Events, monatliche Server-Projekte und maximale Performance. Seit über 1 Jahr verbinden wir reines Teamplay mit eigenen Welten & Custom Modpacks.",
                 "hero-cta": "⬇️ App & Download starten",
                 "hero-quapspedia": "📚 Quapspedia öffnen",
-                "hero-si": "🤖 QuapsSI starten",
                 "about-title": "Über das Projekt",
                 "about-text1": "Quaps Attack ist ein etabliertes Minecraft-Projekt. Bei uns steht das gemeinsame Zocken, Bauen und Entdecken im Vordergrund. Wir veranstalten regelmäßig monatliche Vanilla-Projekte und stellen der Community eigene Client-Modpacks und Welt-Downloads bereit.",
                 "about-text2": "Egal ob du mit unserem Client-Modpack auf jedem Vanilla-Server mit maximalen FPS durchstarten oder unsere vergangenen Projekt-Welten erkunden willst – hier bist du genau richtig!",
@@ -601,28 +688,23 @@
                 "feat-dl-desc": "Lade die aktuelle Datei direkt über Google Drive herunter und installiere sie in wenigen Schritten.",
                 "feat1-title": "📚 Quapspedia & Welten-Doku",
                 "feat1-desc": "Alle Dokumentationen zu unseren Welten sowie Spieler-Profile und Skins auf einen Blick.",
-                "feat2-title": "🤖 QuapsSI Assistent",
-                "feat2-desc": "Direkter Zugang zu QuapsSI für schnelle Tipps und Unterstützung rund ums Projekt.",
                 "feat3-title": "⚙️ Performance Client",
                 "feat3-desc": "Unser Modpack läuft zu 100% Client-side. Zocke überall mit max FPS & geiler Optik.",
-                "ai-title": "QuapsSI Seiten-Assistent",
-                "ai-badge": "SMART HUB AI",
+                "ai-orb": "Frag AI",
+                "ai-panel-title": "Seiten-Assistent",
                 "ai-chip-sum": "📝 Seite zusammenfassen",
                 "ai-chip-client": "⚙️ Was macht der Client?",
                 "ai-chip-links": "🧭 Wo finde ich was?",
-                "ai-chip-trans": "🌐 Kurz-Info übersetzen",
-                "ai-ask-btn": "Fragen"
+                "ai-send": "OK"
             },
             en: {
                 "nav-quapspedia": "📚 Quapspedia",
-                "nav-si": "🤖 QuapsSI",
                 "nav-download": "🔗 Downloads",
                 "nav-management": "💼 Management",
                 "hero-title": "Welcome to <br><span>Quaps Attack</span>",
                 "hero-sub": "Pure vanilla events, monthly server projects, and maximum performance. For over a year, we've combined teamwork with custom worlds & modpacks.",
                 "hero-cta": "⬇️ Start App & Download",
                 "hero-quapspedia": "📚 Open Quapspedia",
-                "hero-si": "🤖 Launch QuapsSI",
                 "about-title": "About the Project",
                 "about-text1": "Quaps Attack is an established Minecraft project focused on multiplayer gaming, building, and exploring. We host monthly vanilla projects and provide our community with client modpacks and world downloads.",
                 "about-text2": "Whether you want to play on any vanilla server with maximum FPS or explore our past project worlds – you'll find it all here!",
@@ -631,17 +713,14 @@
                 "feat-dl-desc": "Download the current file directly via Google Drive and install it in a few steps.",
                 "feat1-title": "📚 Quapspedia & World Docs",
                 "feat1-desc": "All documentation for our worlds as well as player profiles and skins at a glance.",
-                "feat2-title": "🤖 QuapsSI Assistant",
-                "feat2-desc": "Direct access to QuapsSI for quick tips and support around the project.",
                 "feat3-title": "⚙️ Performance Client",
                 "feat3-desc": "Our modpack is 100% client-side. Play anywhere with max FPS & stunning visuals.",
-                "ai-title": "QuapsSI Page Assistant",
-                "ai-badge": "SMART HUB AI",
+                "ai-orb": "Ask AI",
+                "ai-panel-title": "Page Assistant",
                 "ai-chip-sum": "📝 Summarize Page",
                 "ai-chip-client": "⚙️ What does the client do?",
                 "ai-chip-links": "🧭 Where do I find what?",
-                "ai-chip-trans": "🌐 Translate Quick Info",
-                "ai-ask-btn": "Ask"
+                "ai-send": "Go"
             }
         };
 
@@ -661,9 +740,9 @@
                 if (translations[lang][key]) el.innerHTML = translations[lang][key];
             });
             document.getElementById("langToggle").innerText = lang === 'de' ? "🌐 DE ➔ EN" : "🌐 EN ➔ DE";
-            document.getElementById("ai-question-input").placeholder = lang === 'de'
-                ? "Stell eine Frage zu Quaps Attack, Modpack, Welten oder Downloads..."
-                : "Ask a question about Quaps Attack, modpack, worlds, or downloads...";
+            document.getElementById("ai-input").placeholder = lang === 'de'
+                ? "Frag etwas zur Seite..."
+                : "Ask something about the page...";
             document.documentElement.setAttribute("lang", lang);
         }
 
@@ -732,49 +811,88 @@
             draw();
         }
 
-        /* Lokale Seiten-KI (Zusammenfassung, Navigation, Q&A) */
-        function setAiOutput(html) {
-            document.getElementById("ai-output").innerHTML = html;
+        /* Runder AI-Button + Ausklappen beim Ganz-nach-unten-Scrollen */
+        let manualClosed = false;
+        let autoOpenedAtBottom = false;
+
+        function setAiPanelOpen(open) {
+            const panel = document.getElementById("ai-panel");
+            const btn = document.getElementById("ai-orb-toggle");
+            if (!panel || !btn) return;
+            panel.classList.toggle("open", open);
+            btn.setAttribute("aria-expanded", open ? "true" : "false");
+        }
+
+        function initAiCornerWidget() {
+            const toggleBtn = document.getElementById("ai-orb-toggle");
+            const closeBtn = document.getElementById("ai-close-btn");
+
+            toggleBtn.addEventListener("click", () => {
+                const isOpen = document.getElementById("ai-panel").classList.contains("open");
+                if (isOpen) {
+                    manualClosed = true;
+                    setAiPanelOpen(false);
+                } else {
+                    manualClosed = false;
+                    setAiPanelOpen(true);
+                }
+            });
+
+            closeBtn.addEventListener("click", () => {
+                manualClosed = true;
+                setAiPanelOpen(false);
+            });
+
+            window.addEventListener("scroll", () => {
+                const scrollBottom = window.scrollY + window.innerHeight;
+                const docHeight = document.documentElement.scrollHeight;
+                const atBottom = scrollBottom >= docHeight - 24;
+
+                if (atBottom && !autoOpenedAtBottom && !manualClosed) {
+                    autoOpenedAtBottom = true;
+                    setAiPanelOpen(true);
+                } else if (!atBottom) {
+                    autoOpenedAtBottom = false;
+                }
+            }, { passive: true });
+        }
+
+        function setAiLog(html) {
+            const log = document.getElementById("ai-chat-log");
+            log.innerHTML = html;
+            log.scrollTop = log.scrollHeight;
         }
 
         function runAiAction(type) {
             const isDe = currentLang === "de";
 
             if (type === "summarize") {
-                setAiOutput(isDe
-                    ? "<strong>📝 Seitenzusammenfassung (Quaps Attack Hub):</strong>\n• <strong>Projekt:</strong> Über 1 Jahr aktives Minecraft-Projekt mit monatlichen Vanilla-Events, eigenen Welten und Custom Modpacks.\n• <strong>Performance Client:</strong> 100 % client-seitig für hohe FPS und Optik auf beliebigen Vanilla-Servern.\n• <strong>Bereiche:</strong> Direkt-Download über Google Drive, <em>Quapspedia</em> (Welten-Doku, Spieler & Skins), <em>QuapsSI</em> und <em>Management</em>."
-                    : "<strong>📝 Page Summary (Quaps Attack Hub):</strong>\n• <strong>Project:</strong> Over 1 year of Minecraft projects featuring monthly vanilla events, custom worlds, and client modpacks.\n• <strong>Performance Client:</strong> 100% client-side for high FPS and visuals on any vanilla server.\n• <strong>Sections:</strong> Direct Google Drive download, <em>Quapspedia</em> (world docs, players & skins), <em>QuapsSI</em>, and <em>Management</em>."
+                setAiLog(isDe
+                    ? "<strong>📝 Zusammenfassung:</strong>\nQuaps Attack läuft seit über 1 Jahr mit monatlichen Vanilla-Events, eigenen Welten und einem 100 % client-seitigen Performance-Modpack. Über die Seite kommst du zum Google-Drive-Download, zur Quapspedia (Welten-Doku, Spieler & Skins) und zum Management."
+                    : "<strong>📝 Summary:</strong>\nQuaps Attack has run for over 1 year with monthly vanilla events, custom worlds, and a 100% client-side performance modpack. From here you can reach the Google Drive download, Quapspedia (world docs, players & skins), and Management."
                 );
                 return;
             }
 
             if (type === "client") {
-                setAiOutput(isDe
-                    ? "<strong>⚙️ Performance Client:</strong>\nDas Modpack läuft zu <strong>100 % client-seitig</strong>. Du brauchst keine speziellen Server-Mods, kannst auf Vanilla-Servern joinen und bekommst mehr FPS sowie bessere Optik."
-                    : "<strong>⚙️ Performance Client:</strong>\nThe modpack runs <strong>100% client-side</strong>. No server mods required—join vanilla servers with boosted FPS and cleaner visuals."
+                setAiLog(isDe
+                    ? "<strong>⚙️ Performance Client:</strong>\nLäuft komplett client-side – du kannst auf Vanilla-Servern spielen und bekommst mehr FPS sowie bessere Optik."
+                    : "<strong>⚙️ Performance Client:</strong>\nRuns 100% client-side so you can play on vanilla servers with higher FPS and cleaner visuals."
                 );
                 return;
             }
 
             if (type === "links") {
-                setAiOutput(isDe
-                    ? "<strong>🧭 Schnelle Orientierung:</strong>\n• <strong>App & Download:</strong> Über den roten Haupt-Button oder den Direkt-Download (Google Drive).\n• <strong>Welten, Spieler & Skins:</strong> In der <em>Quapspedia</em> (<code>/quapspedia/index.html</code>).\n• <strong>Voller KI-Chat:</strong> Unter <em>QuapsSI</em> (<code>/si/index.html</code>)."
-                    : "<strong>🧭 Quick Navigation:</strong>\n• <strong>App & Download:</strong> Via the primary CTA button or Direct Download (Google Drive).\n• <strong>Worlds, Players & Skins:</strong> Inside <em>Quapspedia</em> (<code>/quapspedia/index.html</code>).\n• <strong>Full AI Chat:</strong> Under <em>QuapsSI</em> (<code>/si/index.html</code>)."
-                );
-                return;
-            }
-
-            if (type === "translate") {
-                setAiOutput(isDe
-                    ? "<strong>🌐 English Quick Summary:</strong>\nQuaps Attack hosts monthly vanilla Minecraft events, shares custom worlds, and offers a 100% client-side performance modpack. Check Quapspedia for world docs & skins or launch QuapsSI for help."
-                    : "<strong>🌐 Deutsche Kurzfassung:</strong>\nQuaps Attack veranstaltet monatliche Vanilla-Minecraft-Events, teilt eigene Welten und bietet ein 100 % client-seitiges Performance-Modpack. In der Quapspedia gibt es Welten-Dokus & Skins, bei QuapsSI Hilfe."
+                setAiLog(isDe
+                    ? "<strong>🧭 Übersicht:</strong>\n• <strong>App & Download:</strong> Über den roten Button oder Direkt-Download.\n• <strong>Quapspedia:</strong> Welten, Spieler & Skins unter <code>/quapspedia/index.html</code>.\n• <strong>Downloads & Management:</strong> Oben in der Navigation."
+                    : "<strong>🧭 Navigation:</strong>\n• <strong>App & Download:</strong> Via the red CTA button or Direct Download.\n• <strong>Quapspedia:</strong> Worlds, players & skins at <code>/quapspedia/index.html</code>.\n• <strong>Downloads & Management:</strong> In the top bar."
                 );
             }
         }
 
         function handleAiQuestion(e) {
             e.preventDefault();
-            const input = document.getElementById("ai-question-input");
+            const input = document.getElementById("ai-input");
             const q = input.value.trim();
             if (!q) return;
 
@@ -782,20 +900,20 @@
             let reply = "";
 
             if (lower.includes("download") || lower.includes("laden") || lower.includes("app") || lower.includes("drive")) {
-                reply = "<strong>⬇️ Downloads:</strong> Den Direkt-Download findest du über den Button <em>„App & Download starten“</em> im Hero-Bereich oder direkt im Bereich <em>Projekt Highlights</em> über Google Drive.";
+                reply = "<strong>⬇️ Download:</strong> Den Direkt-Download findest du über <em>„App & Download starten“</em> im Hero-Bereich oder unter <em>Projekt Highlights</em> über Google Drive.";
             } else if (lower.includes("skin") || lower.includes("spieler") || lower.includes("welt") || lower.includes("wiki") || lower.includes("quapspedia")) {
-                reply = "<strong>📚 Quapspedia:</strong> Alle Dokumentationen zu den Quapswelten sowie Spieler-Profile und Skins findest du unter <code>/quapspedia/index.html</code>.";
+                reply = "<strong>📚 Quapspedia:</strong> Welten-Dokus, Spieler-Profile und Skins findest du unter <code>/quapspedia/index.html</code>.";
             } else if (lower.includes("fps") || lower.includes("modpack") || lower.includes("client") || lower.includes("vanilla")) {
-                reply = "<strong>⚙️ Modpack & Vanilla:</strong> Das Client-Modpack läuft zu 100 % client-side und ist auf maximale FPS und Optik auf Vanilla-Servern ausgelegt.";
+                reply = "<strong>⚙️ Client:</strong> Das Modpack läuft zu 100 % client-side und sorgt auf Vanilla-Servern für mehr FPS und bessere Optik.";
             } else if (lower.includes("zusammen") || lower.includes("überblick") || lower.includes("tl;dr")) {
                 runAiAction("summarize");
                 input.value = "";
                 return;
             } else {
-                reply = `<strong>🤖 Zu deiner Frage („${escapeText(q)}“):</strong>\nAuf dieser Hub-Seite dreht sich alles um <strong>Quaps Attack</strong> (monatliche Vanilla-Projekte, eigene Welten, 100 % client-seitiges Performance-Modpack, Downloads und Quapspedia). Für tiefere Fragen kannst du auch direkt <a href="/si/index.html" style="color:#f5c518;">QuapsSI</a> öffnen.`;
+                reply = `<strong>🤖 Zu „${escapeText(q)}“:</strong>\nHier dreht sich alles um <strong>Quaps Attack</strong> (monatliche Vanilla-Projekte, eigene Welten, 100 % client-seitiges Performance-Modpack, Downloads und Quapspedia).`;
             }
 
-            setAiOutput(reply);
+            setAiLog(reply);
             input.value = "";
         }
 
@@ -809,6 +927,7 @@
             setLanguage(currentLang);
             buildPixelLights();
             initSnow();
+            initAiCornerWidget();
 
             const reveals = document.querySelectorAll("[data-reveal]");
             function checkReveal() {
