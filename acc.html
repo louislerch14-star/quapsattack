@@ -136,7 +136,7 @@
     <div class="mb-6 text-center flex flex-col items-center">
       <img src="/unnamed.jpg" alt="QuapsAttack Logo" class="w-14 h-14 rounded-2xl object-cover mb-3 border border-white/20 shadow-lg" onerror="this.style.display='none'" />
       <h1 class="text-3xl font-black tracking-tight text-white mb-1">Quaps<span style="color:var(--accent);">Attack</span></h1>
-      <p class="text-xs text-[var(--text-sub)]">Account erstellen oder Passwort zurücksetzen, digger! 😉</p>
+      <p class="text-xs text-[var(--text-sub)]">Account erstellen, QuapsAttack-Mail sichern & Passwort resetten, digger! 😉</p>
     </div>
 
     <div class="tab-group">
@@ -147,7 +147,7 @@
     <!-- ACCOUNT ERSTELLEN FORM -->
     <form id="form-register" onsubmit="handleRegister(event)" class="space-y-4">
       <div>
-        <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Echte E-Mail-Adresse</label>
+        <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Deine echte E-Mail-Adresse</label>
         <input
           id="reg-email"
           type="email"
@@ -158,6 +158,21 @@
         />
       </div>
       <div>
+        <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Gewünschte QuapsAttack-Mail</label>
+        <div class="flex items-center gap-2">
+          <input
+            id="reg-quaps-handle"
+            type="text"
+            required
+            pattern="^[a-zA-Z0-9._-]+$"
+            title="Nur Buchstaben, Zahlen, Punkt, Unterstrich oder Bindestrich"
+            placeholder="deinname"
+            class="glass-input"
+          />
+          <span class="text-xs text-[var(--text-sub)] whitespace-nowrap">@quapsattack.airbusfan.de</span>
+        </div>
+      </div>
+      <div>
         <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Neues Passwort</label>
         <input id="reg-password" type="password" required minlength="6" autocomplete="new-password" placeholder="Mindestens 6 Zeichen" class="glass-input" />
       </div>
@@ -165,7 +180,7 @@
         <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Passwort bestätigen</label>
         <input id="reg-password-confirm" type="password" required minlength="6" autocomplete="new-password" placeholder="Passwort wiederholen" class="glass-input" />
       </div>
-      <button id="btn-register" type="submit" class="btn-primary">Account erstellen</button>
+      <button id="btn-register" type="submit" class="btn-primary">Account erstellen & Mail senden</button>
     </form>
 
     <!-- PASSWORT RESETTEN FORM -->
@@ -203,6 +218,7 @@
   <script>
     const SUPABASE_URL = "https://xibaufkxapezpuvszpxf.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhpYmF1Zmt4YXBlenB1dnN6cHhmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjEwNzUsImV4cCI6MjEwMzkzNzA3NX0.Tv3IKj95iBsGy5TGTosb7mMT-d_sySuu7QZ4RpNhB5E";
+    const ALLOWED_DOMAIN = "@quapsattack.airbusfan.de";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let isRecoverySession = false;
@@ -251,28 +267,35 @@
       hideStatus();
 
       const email = document.getElementById("reg-email").value.trim().toLowerCase();
+      const handle = document.getElementById("reg-quaps-handle").value.trim().toLowerCase();
       const pw = document.getElementById("reg-password").value;
       const pwConfirm = document.getElementById("reg-password-confirm").value;
       const btn = document.getElementById("btn-register");
 
-      if (!email || !pw) {
-        return showStatus("Bitte deine echte E-Mail und ein Passwort eingeben, bro! 💀", true);
+      if (!email || !handle || !pw) {
+        return showStatus("Bitte alle Felder ausfüllen, bro! 💀", true);
       }
       if (!isValidRealEmail(email)) {
         return showStatus("Bitte gib eine gültige echte E-Mail-Adresse an, digger! 😢", true);
+      }
+      if (!/^[a-z0-9._-]+$/.test(handle)) {
+        return showStatus("Für die QuapsAttack-Mail sind nur Buchstaben, Zahlen, ., _ und - erlaubt, bro! 😢", true);
       }
       if (pw !== pwConfirm) {
         return showStatus("Passwörter stimmen nicht überein, digger! 😢", true);
       }
 
+      const quapsEmail = `${handle}${ALLOWED_DOMAIN}`;
+
       btn.disabled = true;
-      btn.textContent = "Wird angelegt...";
+      btn.textContent = "Wird angelegt & gesendet...";
 
       try {
         const { data, error } = await sb.auth.signUp({
           email: email,
           password: pw,
           options: {
+            data: { quaps_email: quapsEmail },
             emailRedirectTo: window.location.origin + window.location.pathname
           }
         });
@@ -281,25 +304,33 @@
           throw new Error(error.message);
         }
 
-        // Optional: Echte Mail auch in Tabelle `profiles` speichern (falls Tabelle + RLS vorhanden)
         if (data?.user?.id) {
-          await sb.from("profiles").upsert(
-            { id: data.user.id, email: email },
-            { onConflict: "id" }
-          );
+          await sb.from("user_mail_accounts").insert({
+            user_id: data.user.id,
+            real_email: email,
+            quaps_email: quapsEmail
+          });
         }
 
-        if (data?.session) {
-          showStatus("Account wurde direkt in Supabase angelegt, digger! 😉", false);
+        const { error: fnError } = await sb.functions.invoke("send-quaps-mail", {
+          body: {
+            real_email: email,
+            quaps_email: quapsEmail
+          }
+        });
+
+        if (fnError) {
+          showStatus(`Account angelegt, aber Mail-Versand hat gehakt: ${fnError.message} 😢`, true);
         } else {
-          showStatus("Account in Supabase angelegt! Check dein Postfach und bestätige die E-Mail, bro. 😉", false);
+          showStatus(`Account angelegt & ${quapsEmail} an ${email} geschickt, digger! 😉`, false);
         }
+
         document.getElementById("form-register").reset();
       } catch (err) {
         showStatus(`Fehler bei der Registrierung, bro: ${err.message} 😢`, true);
       } finally {
         btn.disabled = false;
-        btn.textContent = "Account erstellen";
+        btn.textContent = "Account erstellen & Mail senden";
       }
     }
 
