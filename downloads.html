@@ -205,7 +205,13 @@
             backdrop-filter: blur(8px);
         }
 
-        /* World Download Card */
+        /* World Download List & Card */
+        .world-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
         .world-card {
             background: var(--demo-box-bg);
             border: 1px solid var(--demo-box-border);
@@ -215,11 +221,6 @@
             justify-content: space-between;
             align-items: center;
             backdrop-filter: blur(8px);
-            margin-bottom: 15px;
-        }
-
-        .world-card:last-child {
-            margin-bottom: 0;
         }
 
         @media (max-width: 600px) {
@@ -309,24 +310,26 @@
                 Erkunde unsere alten Projektwelten im Singleplayer und schau dir an, was wir in den letzten Monaten gebaut haben.
             </p>
 
-            <div class="world-card">
-                <div>
-                    <div style="font-weight: 700; font-size: 1rem; margin-bottom: 4px;">Quapsattack - (Saison 10)</div>
-                    <div style="font-size: 0.85rem; color: var(--text-sub);">Minecraft Java Edition • Original Savegame</div>
+            <div class="world-list">
+                <div class="world-card">
+                    <div>
+                        <div style="font-weight: 700; font-size: 1rem; margin-bottom: 4px;">Quapsattack - (Saison 10)</div>
+                        <div style="font-size: 0.85rem; color: var(--text-sub);">Minecraft Java Edition • Original Savegame</div>
+                    </div>
+                    <a href="https://drive.google.com/file/d/18DLzMxDv_NbOSHvoSwV66zVyC049QcFl/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="demo-btn" style="padding: 10px 20px; font-size: 0.85rem;">
+                        📦 .ZIP Download
+                    </a>
                 </div>
-                <a href="https://drive.google.com/file/d/18DLzMxDv_NbOSHvoSwV66zVyC049QcFl/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="demo-btn" style="padding: 10px 20px; font-size: 0.85rem;">
-                    📦 .ZIP Download
-                </a>
-            </div>
 
-            <div class="world-card">
-                <div>
-                    <div style="font-weight: 700; font-size: 1rem; margin-bottom: 4px;">Chillcraft - (Saison 6)</div>
-                    <div style="font-size: 0.85rem; color: var(--text-sub);">Minecraft Java Edition • Modded Savegame</div>
+                <div class="world-card">
+                    <div>
+                        <div style="font-weight: 700; font-size: 1rem; margin-bottom: 4px;">Quapsattack - (Saison 11)</div>
+                        <div style="font-size: 0.85rem; color: var(--text-sub);">Minecraft Java Edition • Original Savegame</div>
+                    </div>
+                    <a href="https://drive.google.com/file/d/1uUbMNL7oGvmNq_oKxX9izTkLgcmS1V8i/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="demo-btn" style="padding: 10px 20px; font-size: 0.85rem;">
+                        📦 .ZIP Download
+                    </a>
                 </div>
-                <a href="https://drive.google.com/file/d/1uUbMNL7oGvmNq_oKxX9izTkLgcmS1V8i/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="demo-btn" style="padding: 10px 20px; font-size: 0.85rem;">
-                    📦 .ZIP Download
-                </a>
             </div>
         </div>
 
