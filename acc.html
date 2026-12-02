@@ -293,6 +293,22 @@
       btn.textContent = "Wird angelegt & gesendet...";
 
       try {
+        // 1. Prüfen, ob die gewünschte QuapsAttack-Mail schon in user_mail_accounts vergeben ist
+        const { data: existingAlias, error: checkErr } = await sb
+          .from("user_mail_accounts")
+          .select("quaps_email")
+          .eq("quaps_email", quapsEmail)
+          .maybeSingle();
+
+        if (checkErr) {
+          throw new Error(`Prüf-Fehler: ${checkErr.message}`);
+        }
+
+        if (existingAlias) {
+          return showStatus(`Die Adresse ${quapsEmail} ist schon vergeben, digger! Wähl einen anderen Namen. 😢`, true);
+        }
+
+        // 2. Account in Supabase Auth anlegen
         const { data, error } = await sb.auth.signUp({
           email: email,
           password: pw,
@@ -306,6 +322,7 @@
           throw new Error(`Auth-Fehler (${error.status ?? ""}): ${error.message}`);
         }
 
+        // 3. Mapping in user_mail_accounts speichern
         const { error: dbErr } = await sb.from("user_mail_accounts").insert({
           user_id: data?.user?.id ?? null,
           real_email: email,
@@ -313,9 +330,13 @@
         });
 
         if (dbErr) {
+          if (dbErr.code === "23505" || dbErr.message.includes("user_mail_accounts_quaps_email_key")) {
+            return showStatus(`Die Adresse ${quapsEmail} ist schon vergeben, digger! 😢`, true);
+          }
           throw new Error(`DB-Fehler: ${dbErr.message}`);
         }
 
+        // 4. Edge Function aufrufen
         const { error: fnError } = await sb.functions.invoke("send-quaps-mail", {
           body: {
             real_email: email,
