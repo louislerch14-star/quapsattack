@@ -1,401 +1,124 @@
-<!DOCTYPE html>
-<html lang="de" class="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>QuapsAttack — Account & Passwort Reset</title>
-  <link rel="icon" type="image/jpeg" href="/unnamed.jpg" />
+import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    :root {
-      --bg-main: #0a0a12;
-      --glass-bg: rgba(20, 20, 35, 0.92);
-      --glass-border: rgba(255, 255, 255, 0.15);
-      --demo-box-bg: rgba(255, 255, 255, 0.05);
-      --demo-box-border: rgba(255, 255, 255, 0.12);
-      --accent: #ef4444;
-      --accent-glow: rgba(239, 68, 68, 0.4);
-      --text-main: #ffffff;
-      --text-sub: rgba(255, 255, 255, 0.72);
-    }
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
 
-    *, *::before, *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+// HIER DEN KEY ERSETZEN (und später unbedingt rotieren/neu generieren, da öffentlich geteilt!):
+const RESEND_API_KEY =
+  Deno.env.get("RESEND_API_KEY") ??
+  "a0d180ff14e21da27342ee0653149b5bc5f7019a4628d80b09e12c08edcdd0f7";
 
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg-main);
-      background-image:
-        radial-gradient(circle at 15% 20%, rgba(239, 68, 68, 0.15) 0%, transparent 45%),
-        radial-gradient(circle at 85% 80%, rgba(59, 130, 246, 0.15) 0%, transparent 45%);
-      background-attachment: fixed;
-      color: var(--text-main);
-      min-height: 100dvh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      padding-bottom: max(20px, env(safe-area-inset-bottom));
-    }
+// Falls quapsattack.airbusfan.de bei Resend noch nicht verifiziert ist, testweise auf "onboarding@resend.dev" stellen:
+const FROM_EMAIL =
+  Deno.env.get("RESEND_FROM_EMAIL") ??
+  "QuapsAttack Management <management@quapsattack.airbusfan.de>";
 
-    .auth-card {
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-radius: 20px;
-      padding: 32px;
-      width: 100%;
-      max-width: 440px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
-    }
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
 
-    .tab-group {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      background: var(--demo-box-bg);
-      border: 1px solid var(--demo-box-border);
-      padding: 6px;
-      border-radius: 14px;
-      margin-bottom: 22px;
-    }
+  try {
+    const body = await req.json();
+    const { real_email, quaps_email } = body ?? {};
 
-    .tab-btn {
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: var(--text-sub);
-      background: transparent;
-      border: none;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      touch-action: manipulation;
-    }
-
-    .tab-btn.active {
-      background: var(--accent);
-      color: #fff;
-      box-shadow: 0 4px 18px var(--accent-glow);
-    }
-
-    .glass-input {
-      width: 100%;
-      background: var(--demo-box-bg);
-      border: 1px solid var(--demo-box-border);
-      border-radius: 12px;
-      padding: 12px 15px;
-      color: #fff;
-      font-size: 16px;
-      outline: none;
-      transition: all 0.2s ease;
-    }
-
-    .glass-input:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 15px var(--accent-glow);
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      border-radius: 12px;
-      padding: 12px 20px;
-      font-weight: 700;
-      font-size: 0.95rem;
-      cursor: pointer;
-      box-shadow: 0 4px 25px var(--accent-glow);
-      transition: all 0.2s ease;
-      width: 100%;
-      text-align: center;
-      touch-action: manipulation;
-    }
-
-    .btn-primary:hover {
-      background: #dc2626;
-      box-shadow: 0 4px 35px rgba(239, 68, 68, 0.6);
-      transform: translateY(-1px);
-    }
-
-    .btn-primary:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-      transform: none;
-    }
-  </style>
-</head>
-<body>
-  <div class="auth-card">
-    <div class="mb-6 text-center flex flex-col items-center">
-      <img src="/unnamed.jpg" alt="QuapsAttack Logo" class="w-14 h-14 rounded-2xl object-cover mb-3 border border-white/20 shadow-lg" onerror="this.style.display='none'" />
-      <h1 class="text-3xl font-black tracking-tight text-white mb-1">Quaps<span style="color:var(--accent);">Attack</span></h1>
-      <p class="text-xs text-[var(--text-sub)]">Account erstellen, QuapsAttack-Mail sichern & Passwort resetten, digger! 😉</p>
-    </div>
-
-    <div class="tab-group">
-      <button id="tab-register" type="button" class="tab-btn active" onclick="switchMode('register')">Account erstellen</button>
-      <button id="tab-reset" type="button" class="tab-btn" onclick="switchMode('reset')">Passwort resetten</button>
-    </div>
-
-    <!-- ACCOUNT ERSTELLEN FORM -->
-    <form id="form-register" onsubmit="handleRegister(event)" class="space-y-4">
-      <div>
-        <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Deine echte E-Mail-Adresse</label>
-        <input
-          id="reg-email"
-          type="email"
-          required
-          autocomplete="email"
-          placeholder="dein.name@gmail.com"
-          class="glass-input"
-        />
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Gewünschte QuapsAttack-Mail</label>
-        <div class="flex items-center gap-2">
-          <input
-            id="reg-quaps-handle"
-            type="text"
-            required
-            pattern="^[-a-zA-Z0-9._]+$"
-            title="Nur Buchstaben, Zahlen, Punkt, Unterstrich oder Bindestrich"
-            placeholder="deinname"
-            class="glass-input"
-          />
-          <span class="text-xs text-[var(--text-sub)] whitespace-nowrap">@quapsattack.airbusfan.de</span>
-        </div>
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Neues Passwort</label>
-        <input id="reg-password" type="password" required minlength="6" autocomplete="new-password" placeholder="Mindestens 6 Zeichen" class="glass-input" />
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Passwort bestätigen</label>
-        <input id="reg-password-confirm" type="password" required minlength="6" autocomplete="new-password" placeholder="Passwort wiederholen" class="glass-input" />
-      </div>
-      <button id="btn-register" type="submit" class="btn-primary">Account erstellen & Mail senden</button>
-    </form>
-
-    <!-- PASSWORT RESETTEN FORM -->
-    <form id="form-reset" onsubmit="handleResetPassword(event)" class="space-y-4 hidden">
-      <div id="reset-request-fields" class="space-y-4">
-        <div>
-          <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Deine registrierte E-Mail</label>
-          <input id="reset-email" type="email" autocomplete="email" placeholder="dein.name@gmail.com" class="glass-input" />
-        </div>
-        <p class="text-[11px] text-[var(--text-sub)]">
-          Du bekommst einen Reset-Link an deine echte E-Mail geschickt. Wenn du schon über den Reset-Link auf der Seite bist, kannst du direkt unten ein neues Passwort setzen.
-        </p>
-      </div>
-      <div id="reset-new-pw-fields" class="space-y-4">
-        <div>
-          <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Neues Passwort (bei aktivem Reset-Link)</label>
-          <input id="reset-password" type="password" minlength="6" autocomplete="new-password" placeholder="Neues Passwort eingeben" class="glass-input" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Neues Passwort bestätigen</label>
-          <input id="reset-password-confirm" type="password" minlength="6" autocomplete="new-password" placeholder="Neues Passwort wiederholen" class="glass-input" />
-        </div>
-      </div>
-      <button id="btn-reset" type="submit" class="btn-primary">Reset-Link senden / Passwort setzen</button>
-    </form>
-
-    <p id="status-msg" class="text-xs mt-4 text-center hidden"></p>
-
-    <div class="mt-6 pt-4 border-t border-[var(--glass-border)] flex items-center justify-between text-xs text-[var(--text-sub)]">
-      <a href="/" class="hover:text-white transition">← Zurück zu QuapsSI</a>
-      <span>QuapsAttack System 💀</span>
-    </div>
-  </div>
-
-  <script>
-    const SUPABASE_URL = "https://xibaufkxapezpuvszpxf.supabase.co";
-    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhpYmF1Zmt4YXBlenB1dnN6cHhmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjEwNzUsImV4cCI6MjEwMzkzNzA3NX0.Tv3IKj95iBsGy5TGTosb7mMT-d_sySuu7QZ4RpNhB5E";
-    const ALLOWED_DOMAIN = "@quapsattack.airbusfan.de";
-    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-    let isRecoverySession = false;
-
-    function switchMode(mode) {
-      const tabReg = document.getElementById("tab-register");
-      const tabReset = document.getElementById("tab-reset");
-      const formReg = document.getElementById("form-register");
-      const formReset = document.getElementById("form-reset");
-      hideStatus();
-
-      if (mode === "register") {
-        tabReg.classList.add("active");
-        tabReset.classList.remove("active");
-        formReg.classList.remove("hidden");
-        formReset.classList.add("hidden");
-      } else {
-        tabReset.classList.add("active");
-        tabReg.classList.remove("active");
-        formReset.classList.remove("hidden");
-        formReg.classList.add("hidden");
-      }
-    }
-
-    function showStatus(text, isError = false) {
-      const el = document.getElementById("status-msg");
-      if (!el) return;
-      el.textContent = text;
-      el.className = `text-xs mt-4 text-center ${isError ? "text-red-400" : "text-emerald-400"}`;
-      el.classList.remove("hidden");
-    }
-
-    function hideStatus() {
-      const el = document.getElementById("status-msg");
-      if (!el) return;
-      el.classList.add("hidden");
-      el.textContent = "";
-    }
-
-    function isValidRealEmail(email) {
-      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
-    }
-
-    async function handleRegister(e) {
-      e.preventDefault();
-      hideStatus();
-
-      const email = document.getElementById("reg-email").value.trim().toLowerCase();
-      const handle = document.getElementById("reg-quaps-handle").value.trim().toLowerCase();
-      const pw = document.getElementById("reg-password").value;
-      const pwConfirm = document.getElementById("reg-password-confirm").value;
-      const btn = document.getElementById("btn-register");
-
-      if (!email || !handle || !pw) {
-        return showStatus("Bitte alle Felder ausfüllen, bro! 💀", true);
-      }
-      if (!isValidRealEmail(email)) {
-        return showStatus("Bitte gib eine gültige echte E-Mail-Adresse an, digger! 😢", true);
-      }
-      if (!/^[-a-z0-9._]+$/.test(handle)) {
-        return showStatus("Für die QuapsAttack-Mail sind nur Buchstaben, Zahlen, ., _ und - erlaubt, bro! 😢", true);
-      }
-      if (pw !== pwConfirm) {
-        return showStatus("Passwörter stimmen nicht überein, digger! 😢", true);
-      }
-
-      const quapsEmail = `${handle}${ALLOWED_DOMAIN}`;
-
-      btn.disabled = true;
-      btn.textContent = "Wird angelegt & gesendet...";
-
-      try {
-        const { data, error } = await sb.auth.signUp({
-          email: email,
-          password: pw,
-          options: {
-            data: { quaps_email: quapsEmail },
-            emailRedirectTo: window.location.origin + window.location.pathname
-          }
-        });
-
-        if (error) {
-          throw new Error(error.message);
+    if (!real_email || !quaps_email) {
+      return new Response(
+        JSON.stringify({ error: "Fehlende Daten (real_email oder quaps_email)" }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
-
-        const { error: dbErr } = await sb.from("user_mail_accounts").insert({
-          user_id: data?.user?.id ?? null,
-          real_email: email,
-          quaps_email: quapsEmail
-        });
-
-        if (dbErr) {
-          throw new Error(`DB-Fehler: ${dbErr.message}`);
-        }
-
-        const { error: fnError } = await sb.functions.invoke("send-quaps-mail", {
-          body: {
-            real_email: email,
-            quaps_email: quapsEmail
-          }
-        });
-
-        if (fnError) {
-          showStatus(`Account & DB-Eintrag angelegt, aber Mail-Versand hat gehakt: ${fnError.message} 😢`, true);
-        } else {
-          showStatus(`Account angelegt & ${quapsEmail} an ${email} geschickt, digger! 😉`, false);
-        }
-
-        document.getElementById("form-register").reset();
-      } catch (err) {
-        showStatus(`Fehler bei der Registrierung, bro: ${err.message} 😢`, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Account erstellen & Mail senden";
-      }
+      );
     }
 
-    async function handleResetPassword(e) {
-      e.preventDefault();
-      hideStatus();
-
-      const email = document.getElementById("reset-email").value.trim().toLowerCase();
-      const pw = document.getElementById("reset-password").value;
-      const pwConfirm = document.getElementById("reset-password-confirm").value;
-      const btn = document.getElementById("btn-reset");
-
-      btn.disabled = true;
-      btn.textContent = "Wird verarbeitet...";
-
-      try {
-        if (isRecoverySession || pw.length > 0) {
-          if (!pw || pw.length < 6) {
-            throw new Error("Das neue Passwort muss mindestens 6 Zeichen haben.");
-          }
-          if (pw !== pwConfirm) {
-            throw new Error("Die neuen Passwörter passen nicht zusammen.");
-          }
-
-          const { error: updateErr } = await sb.auth.updateUser({ password: pw });
-          if (updateErr) {
-            throw new Error(updateErr.message);
-          }
-
-          showStatus("Neues Passwort wurde in Supabase gesetzt, digger! 😉", false);
-          document.getElementById("form-reset").reset();
-          isRecoverySession = false;
-          return;
+    if (!RESEND_API_KEY) {
+      return new Response(
+        JSON.stringify({ error: "RESEND_API_KEY fehlt" }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
-
-        if (!email || !isValidRealEmail(email)) {
-          throw new Error("Bitte gib deine registrierte E-Mail-Adresse ein.");
-        }
-
-        const { error: resetErr } = await sb.auth.resetPasswordForEmail(email, {
-          redirectTo: window.location.origin + window.location.pathname
-        });
-
-        if (resetErr) {
-          throw new Error(resetErr.message);
-        }
-
-        showStatus("Reset-Link wurde an deine E-Mail geschickt, bro! 😉", false);
-      } catch (err) {
-        showStatus(`Fehler beim Resetten, digger: ${err.message} 😢`, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Reset-Link senden / Passwort setzen";
-      }
+      );
     }
 
-    sb.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") {
-        isRecoverySession = true;
-        switchMode("reset");
-        showStatus("Reset-Link erkannt! Gib jetzt dein neues Passwort ein, digger. 😉", false);
-      }
+    const emailRes = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${RESEND_API_KEY}`,
+      },
+      body: JSON.stringify({
+        from: FROM_EMAIL,
+        to: [real_email],
+        subject: "Deine neue QuapsAttack E-Mail-Adresse",
+        text: [
+          "Willkommen bei QuapsAttack!",
+          "",
+          "Dein Account wurde erfolgreich angelegt. Hier ist deine QuapsAttack-Adresse:",
+          quaps_email,
+          "",
+          "Viele Grüße",
+          "Quapsattack Team",
+          "• Management: management@quapsattack.airbusfan.de",
+          "• Management, Projektleitung & Web Dev: Louis (louis@quapsattack.airbusfan.de)",
+          "• Admin Ingame: Giorgio (giorgio@quapsattack.airbusfan.de)",
+        ].join("\n"),
+        html: `
+          <div style="font-family: Inter, Arial, sans-serif; color: #ffffff; background: #0a0a12; padding: 24px; border-radius: 12px; max-width: 560px;">
+            <h2 style="margin-top: 0;">Willkommen bei QuapsAttack!</h2>
+            <p>Dein Account wurde erfolgreich angelegt. Hier ist deine QuapsAttack-Adresse:</p>
+            <p style="font-size: 16px; font-weight: bold; color: #38bdf8;">${quaps_email}</p>
+            <hr style="border: none; border-top: 1px solid rgba(255,255,255,0.15); margin: 18px 0;" />
+            <p style="font-size: 13px; color: #d1d5db; margin-bottom: 6px;"><strong>Viele Grüße<br/>Quapsattack Team</strong></p>
+            <ul style="list-style: none; padding: 0; margin: 0; font-size: 13px; color: #d1d5db; line-height: 1.6;">
+              <li>• Management: management@quapsattack.airbusfan.de</li>
+              <li>• Management, Projektleitung &amp; Web Dev: Louis (louis@quapsattack.airbusfan.de)</li>
+              <li>• Admin Ingame: Giorgio (giorgio@quapsattack.airbusfan.de)</li>
+            </ul>
+          </div>
+        `,
+      }),
     });
-  </script>
-</body>
-</html>
+
+    const resultText = await emailRes.text();
+    let resultJson: unknown = resultText;
+    try {
+      resultJson = JSON.parse(resultText);
+    } catch {
+      // kein JSON
+    }
+
+    if (!emailRes.ok) {
+      return new Response(
+        JSON.stringify({
+          error: "Resend API Fehler",
+          status: emailRes.status,
+          details: resultJson,
+        }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    return new Response(
+      JSON.stringify({ ok: true, resend: resultJson }),
+      {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  } catch (err) {
+    return new Response(
+      JSON.stringify({ error: "Exception in send-quaps-mail", message: String(err) }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  }
+});
