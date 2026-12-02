@@ -4,8 +4,8 @@
   <link rel="icon" type="image/jpeg" href="unnamed.jpg">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Quapsattack Management</title>
-<meta name="robots" content="noindex, nofollow">
+  <title>Quapsattack Management</title>
+  <meta name="robots" content="noindex, nofollow">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
@@ -20,6 +20,7 @@
       --demo-btn-border: rgba(255, 255, 255, 0.4);
       --accent: #ef4444;
       --accent-glow: rgba(239, 68, 68, 0.4);
+      --gold: #f5c518;
       --text-main: #ffffff;
       --text-sub: rgba(255, 255, 255, 0.7);
       --success: #10b981;
@@ -38,14 +39,129 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding-bottom: 60px;
+      padding-bottom: 76px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Snow Canvas im Hintergrund */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Pixelige Weihnachts-Lichterkette oben im Hintergrund */
+    .pixel-string-lights {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 46px;
+      pointer-events: none;
+      z-index: 2;
+      image-rendering: pixelated;
+      overflow: hidden;
+    }
+
+    .pixel-wire {
+      position: absolute;
+      top: 6px;
+      left: -4px;
+      right: -4px;
+      height: 3px;
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.16) 0px,
+        rgba(255, 255, 255, 0.16) 8px,
+        transparent 8px,
+        transparent 12px
+      );
+    }
+
+    .pixel-bulbs {
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      padding: 6px 12px 0;
+      gap: 8px;
+    }
+
+    .pixel-bulb {
+      width: 10px;
+      height: 14px;
+      position: relative;
+      image-rendering: pixelated;
+      box-shadow:
+        0 -3px 0 0 #3f3f46,
+        0 0 0 2px rgba(0, 0, 0, 0.65);
+      animation: pixelBlink 1.8s steps(2, end) infinite;
+    }
+
+    .pixel-bulb::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 3px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .pixel-bulb.c-red {
+      background: #ef4444;
+      color: #ef4444;
+      animation-delay: 0s;
+    }
+
+    .pixel-bulb.c-gold {
+      background: #f5c518;
+      color: #f5c518;
+      animation-delay: 0.45s;
+    }
+
+    .pixel-bulb.c-cyan {
+      background: #06b6d4;
+      color: #06b6d4;
+      animation-delay: 0.9s;
+    }
+
+    .pixel-bulb.c-green {
+      background: #10b981;
+      color: #10b981;
+      animation-delay: 1.35s;
+    }
+
+    @keyframes pixelBlink {
+      0%, 49% {
+        filter: brightness(1.25);
+        box-shadow:
+          0 -3px 0 0 #3f3f46,
+          0 0 0 2px rgba(0, 0, 0, 0.7),
+          0 0 12px currentColor;
+      }
+      50%, 100% {
+        filter: brightness(0.45);
+        box-shadow:
+          0 -3px 0 0 #3f3f46,
+          0 0 0 2px rgba(0, 0, 0, 0.7),
+          0 0 2px currentColor;
+      }
+    }
+
+    header, .hero, .main-grid, .full-width, footer {
+      position: relative;
+      z-index: 5;
     }
 
     /* Header Navigation */
     header {
       width: 100%;
       max-width: 1200px;
-      padding: 25px 20px;
+      padding: 32px 20px 25px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -87,7 +203,7 @@
     /* Hero Section */
     .hero {
       text-align: center;
-      margin: 40px 20px 35px;
+      margin: 32px 20px 35px;
       max-width: 800px;
     }
 
@@ -116,6 +232,7 @@
 
     @media (max-width: 900px) {
       .main-grid { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 2.1rem; }
     }
 
     /* Glassmorphism Card Style */
@@ -156,6 +273,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
       transition: all 0.2s ease;
     }
 
@@ -164,7 +282,7 @@
       border-color: rgba(255, 255, 255, 0.25);
     }
 
-    .member-info .name { font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; }
+    .member-info .name { font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .member-info .role { font-size: 0.8rem; color: var(--text-sub); }
 
     .badge-disabled {
@@ -190,6 +308,7 @@
       cursor: pointer;
       backdrop-filter: blur(8px);
       transition: all 0.2s ease;
+      flex-shrink: 0;
     }
 
     .demo-btn:hover {
@@ -227,6 +346,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
     }
 
     .status-badge {
@@ -240,6 +360,7 @@
       border-radius: 20px;
       font-size: 0.8rem;
       font-weight: 700;
+      flex-shrink: 0;
     }
 
     .pulse {
@@ -351,6 +472,166 @@
     .faq-item.active .faq-answer { display: block; }
     .faq-item.active .faq-question { color: #fff; }
 
+    /* Runder AI-Button unten links */
+    .ai-corner-widget {
+      position: fixed;
+      bottom: 22px;
+      left: 22px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .ai-orb-btn {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #1b1b30, #0d0d18);
+      border: 2px solid rgba(239, 68, 68, 0.65);
+      box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.65),
+        0 0 22px rgba(239, 68, 68, 0.35);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+
+    .ai-orb-btn:hover {
+      transform: scale(1.06);
+      border-color: var(--gold);
+      box-shadow:
+        0 12px 34px rgba(0, 0, 0, 0.75),
+        0 0 24px rgba(245, 197, 24, 0.35);
+    }
+
+    .ai-orb-icon {
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+
+    .ai-orb-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .ai-panel {
+      width: min(370px, calc(100vw - 44px));
+      background: rgba(16, 16, 29, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.78);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ai-panel.open {
+      display: flex;
+      animation: aiPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes aiPopIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .ai-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .ai-close-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .ai-quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ai-chip {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #fff;
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .ai-chip:hover {
+      background: rgba(239, 68, 68, 0.24);
+    }
+
+    .ai-chat-log {
+      background: rgba(8, 8, 15, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 105px;
+      max-height: 220px;
+      overflow-y: auto;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: var(--text-sub);
+      white-space: pre-line;
+    }
+
+    .ai-chat-log strong { color: #fff; }
+
+    .ai-form {
+      display: flex;
+      gap: 8px;
+    }
+
+    .ai-input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 9px 12px;
+      color: #fff;
+      font-size: 0.84rem;
+      outline: none;
+    }
+
+    .ai-input:focus { border-color: var(--gold); }
+
+    .ai-send-btn {
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
     /* Footer */
     footer {
       margin-top: 60px;
@@ -361,6 +642,15 @@
   </style>
 </head>
 <body>
+
+  <!-- Pixelige Lichterkette -->
+  <div class="pixel-string-lights" aria-hidden="true">
+    <div class="pixel-wire"></div>
+    <div class="pixel-bulbs" id="pixel-bulbs"></div>
+  </div>
+
+  <!-- Schneefall -->
+  <canvas id="snow-canvas" aria-hidden="true"></canvas>
 
   <!-- Header Navigation -->
   <header>
@@ -547,7 +837,191 @@
     &copy; 2026 Quapsattack Infrastructure • Powered by airbusfan.de.
   </footer>
 
+  <!-- Runder AI-Button unten links + Ausklapp-Chat -->
+  <div class="ai-corner-widget" id="ai-widget">
+    <button type="button" class="ai-orb-btn" id="ai-orb-toggle" aria-expanded="false" aria-controls="ai-panel">
+      <span class="ai-orb-icon">✨</span>
+      <span class="ai-orb-label">Frag AI</span>
+    </button>
+
+    <div class="ai-panel" id="ai-panel" role="dialog" aria-label="Management-Assistent">
+      <div class="ai-panel-header">
+        <span>✨ Management-Assistent</span>
+        <button type="button" class="ai-close-btn" id="ai-close-btn">✕</button>
+      </div>
+
+      <div class="ai-quick-actions">
+        <button type="button" class="ai-chip" onclick="runMgmtAi('summary')">📝 Überblick</button>
+        <button type="button" class="ai-chip" onclick="runMgmtAi('mails')">✉️ Aktive Mails</button>
+        <button type="button" class="ai-chip" onclick="runMgmtAi('status')">📡 Status & FAQ</button>
+      </div>
+
+      <div class="ai-chat-log" id="ai-chat-log">
+        Frag mich gerne nach den Team-Mails, Ansprechpartnern, dem Systemstatus oder den FAQ!
+      </div>
+
+      <form class="ai-form" onsubmit="handleMgmtQuestion(event)">
+        <input type="text" id="ai-input" class="ai-input" placeholder="Frag etwas zum Management..." required>
+        <button type="submit" class="ai-send-btn">OK</button>
+      </form>
+    </div>
+  </div>
+
   <script>
+    function buildPixelLights() {
+      const container = document.getElementById("pixel-bulbs");
+      if (!container) return;
+      const colors = ["c-red", "c-gold", "c-cyan", "c-green"];
+      const count = Math.max(12, Math.floor(window.innerWidth / 44));
+      container.innerHTML = "";
+      for (let i = 0; i < count; i++) {
+        const bulb = document.createElement("span");
+        bulb.className = `pixel-bulb ${colors[i % colors.length]}`;
+        bulb.style.marginTop = (i % 2 === 0 ? "2px" : "8px");
+        container.appendChild(bulb);
+      }
+    }
+
+    function initSnow() {
+      const canvas = document.getElementById("snow-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      let width = canvas.width = window.innerWidth;
+      let height = canvas.height = window.innerHeight;
+
+      const flakes = Array.from({ length: 65 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 2.4 + 1,
+        speedY: Math.random() * 1.1 + 0.45,
+        driftX: (Math.random() - 0.5) * 0.6,
+        alpha: Math.random() * 0.5 + 0.25
+      }));
+
+      window.addEventListener("resize", () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        buildPixelLights();
+      });
+
+      function draw() {
+        ctx.clearRect(0, 0, width, height);
+        for (const f of flakes) {
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+          ctx.fill();
+
+          f.y += f.speedY;
+          f.x += f.driftX;
+
+          if (f.y > height) {
+            f.y = -6;
+            f.x = Math.random() * width;
+          }
+          if (f.x > width) f.x = 0;
+          if (f.x < 0) f.x = width;
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    let manualClosed = false;
+    let autoOpenedAtBottom = false;
+
+    function setAiPanelOpen(open) {
+      const panel = document.getElementById("ai-panel");
+      const btn = document.getElementById("ai-orb-toggle");
+      if (!panel || !btn) return;
+      panel.classList.toggle("open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    function initAiCornerWidget() {
+      const toggleBtn = document.getElementById("ai-orb-toggle");
+      const closeBtn = document.getElementById("ai-close-btn");
+
+      toggleBtn.addEventListener("click", () => {
+        const isOpen = document.getElementById("ai-panel").classList.contains("open");
+        if (isOpen) {
+          manualClosed = true;
+          setAiPanelOpen(false);
+        } else {
+          manualClosed = false;
+          setAiPanelOpen(true);
+        }
+      });
+
+      closeBtn.addEventListener("click", () => {
+        manualClosed = true;
+        setAiPanelOpen(false);
+      });
+
+      window.addEventListener("scroll", () => {
+        const scrollBottom = window.scrollY + window.innerHeight;
+        const docHeight = document.documentElement.scrollHeight;
+        const atBottom = scrollBottom >= docHeight - 24;
+
+        if (atBottom && !autoOpenedAtBottom && !manualClosed) {
+          autoOpenedAtBottom = true;
+          setAiPanelOpen(true);
+        } else if (!atBottom) {
+          autoOpenedAtBottom = false;
+        }
+      }, { passive: true });
+    }
+
+    function setAiLog(html) {
+      const log = document.getElementById("ai-chat-log");
+      log.innerHTML = html;
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function runMgmtAi(type) {
+      if (type === "summary") {
+        setAiLog("<strong>📝 Management-Überblick:</strong>\n• <strong>Aktive Mails:</strong> management@, louis@, giorgio@ und mika@ unter @quapsattack.airbusfan.de.\n• <strong>Bald verfügbar:</strong> Jonas, Joschi, Nils und Lukas.\n• <strong>Antwortzeit:</strong> In der Regel innerhalb von 24 Stunden.");
+      } else if (type === "mails") {
+        setAiLog("<strong>✉️ Aktive E-Mail-Adressen:</strong>\n• <strong>management@quapsattack.airbusfan.de</strong> (Governance & Business)\n• <strong>louis@quapsattack.airbusfan.de</strong> (Projektleitung außerhalb Game & Dev Web/App)\n• <strong>giorgio@quapsattack.airbusfan.de</strong> (Management, Support & Projektleitung)\n• <strong>mika@quapsattack.airbusfan.de</strong> (Mitglied & Community)");
+      } else if (type === "status") {
+        setAiLog("<strong>📡 Status & FAQ:</strong>\n• <strong>Management Subdomain:</strong> Online\n• <strong>Mail Relay (ImprovMX):</strong> Active\n• <strong>Support-Antwort:</strong> Standardmäßig in 24 h (dringende Anliegen priorisiert).");
+      }
+    }
+
+    function handleMgmtQuestion(e) {
+      e.preventDefault();
+      const input = document.getElementById("ai-input");
+      const q = input.value.trim();
+      if (!q) return;
+
+      const lower = q.toLowerCase();
+      if (lower.includes("louis")) {
+        setAiLog("<strong>👤 Louis:</strong> Projektleitung (außerhalb Game) & Dev (Web/App) – <strong>louis@quapsattack.airbusfan.de</strong>");
+      } else if (lower.includes("giorgio")) {
+        setAiLog("<strong>👤 Giorgio:</strong> Management & Support & Projektleitung – <strong>giorgio@quapsattack.airbusfan.de</strong>");
+      } else if (lower.includes("mika")) {
+        setAiLog("<strong>👤 Mika:</strong> Mitglied & Community – <strong>mika@quapsattack.airbusfan.de</strong>");
+      } else if (lower.includes("jonas") || lower.includes("joschi") || lower.includes("nils") || lower.includes("lukas")) {
+        setAiLog("<strong>⏳ In Kürze:</strong> Für Jonas, Joschi, Nils und Lukas ist die eigene Mail-Adresse bald verfügbar – nutze bis dahin gerne <strong>management@quapsattack.airbusfan.de</strong>.");
+      } else if (lower.includes("mail") || lower.includes("email") || lower.includes("kontakt") || lower.includes("antwort") || lower.includes("24")) {
+        runMgmtAi("mails");
+      } else if (lower.includes("status") || lower.includes("improvmx") || lower.includes("online")) {
+        runMgmtAi("status");
+      } else if (lower.includes("zusammen") || lower.includes("überblick")) {
+        runMgmtAi("summary");
+      } else {
+        setAiLog(`<strong>🤖 Zu „${escapeHtml(q)}“:</strong>\nFür allgemeine Anfragen steht <strong>management@quapsattack.airbusfan.de</strong> bereit – Antworten erfolgen in der Regel innerhalb von 24 Stunden.`);
+      }
+
+      input.value = "";
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      }[m]));
+    }
+
     // Email-Kopier-Funktion für aktive Mails
     function copyEmail(email) {
       navigator.clipboard.writeText(email);
@@ -566,6 +1040,12 @@
       const span = element.querySelector("span");
       span.textContent = item.classList.contains("active") ? "−" : "+";
     }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      buildPixelLights();
+      initSnow();
+      initAiCornerWidget();
+    });
   </script>
 </body>
 </html>
