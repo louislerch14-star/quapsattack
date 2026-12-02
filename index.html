@@ -7,30 +7,32 @@
     <link rel="icon" type="image/png" href="unnamed.jpg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
-<meta name="description" content="Willkommen bei Quapsattack! Entdecke unsere Minecraft-Welten, Quapspedia, Downloads und Community-Apps.">
-<meta name="robots" content="index, follow">
-<link rel="canonical" href="https://quapsattack.airbusfan.de/">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <meta name="description" content="Willkommen bei Quapsattack! Entdecke unsere Minecraft-Welten, Quapspedia, Downloads und Community-Apps.">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://quapsattack.airbusfan.de/">
 
-<meta property="og:title" content="Quapsattack – Offizielle Projekt-Plattform">
-<meta property="og:description" content="Alle Infos, Downloads, Quapspedia und Apps rund um Quapsattack.">
-<meta property="og:image" content="https://quapsattack.airbusfan.de/unnamed.jpg">
-<meta property="og:url" content="https://quapsattack.airbusfan.de/">
-<meta property="og:type" content="website">
+    <meta property="og:title" content="Quapsattack – Offizielle Projekt-Plattform">
+    <meta property="og:description" content="Alle Infos, Downloads, Quapspedia und Apps rund um Quapsattack.">
+    <meta property="og:image" content="https://quapsattack.airbusfan.de/unnamed.jpg">
+    <meta property="og:url" content="https://quapsattack.airbusfan.de/">
+    <meta property="og:type" content="website">
+
     <style>
         :root {
             --bg-main: #0a0a12;
             --glass-bg: rgba(20, 20, 35, 0.85);
-            --glass-border: rgba(255, 255, 255, 0.2);
-            --demo-box-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.18);
+            --demo-box-bg: rgba(255, 255, 255, 0.04);
             --demo-box-border: rgba(255, 255, 255, 0.1);
-            --demo-btn-bg: rgba(255, 255, 255, 0.2);
-            --demo-btn-border: rgba(255, 255, 255, 0.4);
+            --demo-btn-bg: rgba(255, 255, 255, 0.14);
+            --demo-btn-border: rgba(255, 255, 255, 0.28);
             --accent: #ef4444;
             --accent-glow: rgba(239, 68, 68, 0.4);
+            --gold: #f5c518;
+            --cyan: #06b6d4;
             --text-main: #ffffff;
-            --text-sub: rgba(255, 255, 255, 0.7);
-            --success: #10b981;
+            --text-sub: rgba(255, 255, 255, 0.72);
         }
 
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -39,32 +41,148 @@
         body {
             font-family: 'Inter', sans-serif;
             background-color: var(--bg-main);
-            background-image: 
-                radial-gradient(circle at 15% 20%, rgba(239, 68, 68, 0.15) 0%, transparent 45%),
-                radial-gradient(circle at 85% 80%, rgba(59, 130, 246, 0.15) 0%, transparent 45%);
+            background-image:
+                radial-gradient(circle at 15% 20%, rgba(239, 68, 68, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(59, 130, 246, 0.14) 0%, transparent 45%);
             background-attachment: fixed;
             color: var(--text-main);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding-bottom: 60px;
+            padding-bottom: 64px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Snow Canvas im Hintergrund */
+        #snow-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Pixelige Weihnachts-Lichterkette oben im Hintergrund */
+        .pixel-string-lights {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 46px;
+            pointer-events: none;
+            z-index: 2;
+            image-rendering: pixelated;
+            overflow: hidden;
+        }
+
+        .pixel-wire {
+            position: absolute;
+            top: 6px;
+            left: -4px;
+            right: -4px;
+            height: 3px;
+            background: repeating-linear-gradient(
+                90deg,
+                rgba(255, 255, 255, 0.16) 0px,
+                rgba(255, 255, 255, 0.16) 8px,
+                transparent 8px,
+                transparent 12px
+            );
+        }
+
+        .pixel-bulbs {
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            padding: 6px 12px 0;
+            gap: 8px;
+        }
+
+        .pixel-bulb {
+            width: 10px;
+            height: 14px;
+            position: relative;
+            image-rendering: pixelated;
+            box-shadow:
+                0 -3px 0 0 #3f3f46,
+                0 0 0 2px rgba(0, 0, 0, 0.65);
+            animation: pixelBlink 1.8s steps(2, end) infinite;
+        }
+
+        .pixel-bulb::after {
+            content: "";
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 3px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.65);
+        }
+
+        .pixel-bulb.c-red {
+            background: #ef4444;
+            color: #ef4444;
+            animation-delay: 0s;
+        }
+
+        .pixel-bulb.c-gold {
+            background: #f5c518;
+            color: #f5c518;
+            animation-delay: 0.45s;
+        }
+
+        .pixel-bulb.c-cyan {
+            background: #06b6d4;
+            color: #06b6d4;
+            animation-delay: 0.9s;
+        }
+
+        .pixel-bulb.c-green {
+            background: #10b981;
+            color: #10b981;
+            animation-delay: 1.35s;
+        }
+
+        @keyframes pixelBlink {
+            0%, 49% {
+                filter: brightness(1.25);
+                box-shadow:
+                    0 -3px 0 0 #3f3f46,
+                    0 0 0 2px rgba(0, 0, 0, 0.7),
+                    0 0 12px currentColor;
+            }
+            50%, 100% {
+                filter: brightness(0.45);
+                box-shadow:
+                    0 -3px 0 0 #3f3f46,
+                    0 0 0 2px rgba(0, 0, 0, 0.7),
+                    0 0 2px currentColor;
+            }
+        }
+
+        /* Inhalte über Hintergrund legen */
+        header, .hero, .main-grid, footer {
+            position: relative;
+            z-index: 5;
         }
 
         /* Header Navigation */
         header {
             width: 100%;
-            max-width: 1200px;
-            padding: 25px 20px;
+            max-width: 1160px;
+            padding: 32px 20px 18px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 15px;
+            gap: 14px;
         }
 
         .brand {
-            font-size: 1.6rem;
+            font-size: 1.55rem;
             font-weight: 900;
             letter-spacing: -0.5px;
             color: #fff;
@@ -77,15 +195,16 @@
         .brand img {
             width: 36px;
             height: 36px;
-            object-fit: contain;
-            border-radius: 8px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
         }
 
         .brand span { color: var(--accent); }
 
         .nav-links {
             display: flex;
-            gap: 10px;
+            gap: 8px;
             align-items: center;
             flex-wrap: wrap;
         }
@@ -94,10 +213,10 @@
             background: var(--demo-btn-bg);
             border: 1px solid var(--demo-btn-border);
             color: #fff;
-            padding: 8px 16px;
+            padding: 8px 14px;
             border-radius: 10px;
             text-decoration: none;
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             font-weight: 600;
             backdrop-filter: blur(8px);
             transition: all 0.2s ease;
@@ -105,25 +224,26 @@
         }
 
         .nav-btn:hover {
-            background: rgba(255, 255, 255, 0.35);
-            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.28);
+            transform: translateY(-1px);
         }
 
         /* Hero Section */
         .hero {
             text-align: center;
-            margin: 40px 20px 35px;
+            margin: 26px 20px 30px;
             max-width: 800px;
         }
 
         .hero h1 {
-            font-size: 2.8rem;
+            font-size: 2.7rem;
             font-weight: 900;
-            margin-bottom: 15px;
-            line-height: 1.2;
+            margin-bottom: 14px;
+            line-height: 1.18;
+            letter-spacing: -0.8px;
         }
 
-        .hero h1 span { 
+        .hero h1 span {
             background: linear-gradient(135deg, #f5c518, #ff9900);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
@@ -131,8 +251,8 @@
 
         .hero p {
             color: var(--text-sub);
-            font-size: 1.1rem;
-            line-height: 1.6;
+            font-size: 1.05rem;
+            line-height: 1.65;
         }
 
         .hero-actions {
@@ -140,24 +260,29 @@
             gap: 12px;
             justify-content: center;
             flex-wrap: wrap;
-            margin-top: 20px;
+            margin-top: 22px;
         }
 
         /* Main Container Grid */
         .main-grid {
             width: 100%;
-            max-width: 1200px;
+            max-width: 1160px;
             padding: 0 20px;
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 30px;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 24px;
+        }
+
+        .span-full {
+            grid-column: 1 / -1;
         }
 
         @media (max-width: 900px) {
             .main-grid { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 2.1rem; }
         }
 
-        /* Glassmorphism Card Style */
+        /* Clean Glassmorphism Card */
         .preview-glass {
             background: var(--glass-bg);
             border: 1px solid var(--glass-border);
@@ -165,66 +290,69 @@
             -webkit-backdrop-filter: blur(16px);
             color: var(--text-main);
             border-radius: 20px;
-            padding: 30px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-            transition: transform 0.3s ease, border-color 0.3s ease;
+            padding: 26px;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+            transition: transform 0.25s ease, border-color 0.25s ease;
         }
 
         .preview-glass:hover {
-            border-color: rgba(255, 255, 255, 0.35);
-            transform: translateY(-3px);
+            border-color: rgba(255, 255, 255, 0.32);
+            transform: translateY(-2px);
         }
 
         .preview-glass h2 {
-            font-size: 1.4rem;
+            font-size: 1.28rem;
             font-weight: 700;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
             display: flex;
             align-items: center;
+            justify-content: space-between;
             gap: 10px;
             border-bottom: 1px solid var(--demo-box-border);
-            padding-bottom: 14px;
+            padding-bottom: 12px;
         }
 
         .demo-box {
             background: var(--demo-box-bg);
             border: 1px solid var(--demo-box-border);
             border-radius: 12px;
-            padding: 16px;
-            margin-bottom: 12px;
-            backdrop-filter: blur(8px);
+            padding: 14px 16px;
+            margin-bottom: 10px;
             transition: all 0.2s ease;
             display: block;
             text-decoration: none;
             color: inherit;
         }
 
+        .demo-box:last-child { margin-bottom: 0; }
+
         .demo-box:hover {
             background: rgba(255, 255, 255, 0.08);
-            border-color: rgba(255, 255, 255, 0.25);
+            border-color: rgba(255, 255, 255, 0.24);
         }
 
-        .demo-box .title { font-weight: 700; font-size: 0.95rem; margin-bottom: 4px; }
-        .demo-box .desc { font-size: 0.85rem; color: var(--text-sub); }
+        .demo-box .title { font-weight: 700; font-size: 0.94rem; margin-bottom: 3px; }
+        .demo-box .desc { font-size: 0.84rem; color: var(--text-sub); line-height: 1.45; }
 
         .btn-primary {
             background: var(--accent);
             color: #fff;
-            border: 1px solid rgba(255, 255, 255, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.25);
             border-radius: 12px;
-            padding: 14px 28px;
+            padding: 12px 22px;
             font-weight: 700;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
             cursor: pointer;
-            box-shadow: 0 4px 25px var(--accent-glow);
+            box-shadow: 0 4px 20px var(--accent-glow);
             transition: all 0.2s ease;
             text-decoration: none;
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .btn-primary:hover {
             background: #dc2626;
-            box-shadow: 0 4px 35px rgba(239, 68, 68, 0.6);
             transform: translateY(-2px);
         }
 
@@ -233,25 +361,100 @@
             color: #fff;
             border: 1px solid var(--demo-btn-border);
             border-radius: 12px;
-            padding: 14px 24px;
-            font-weight: 700;
-            font-size: 0.95rem;
+            padding: 12px 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
             cursor: pointer;
             backdrop-filter: blur(8px);
             transition: all 0.2s ease;
             text-decoration: none;
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .btn-secondary:hover {
-            background: rgba(255, 255, 255, 0.35);
+            background: rgba(255, 255, 255, 0.26);
             transform: translateY(-2px);
+        }
+
+        /* AI Assistant Box */
+        .ai-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(239, 68, 68, 0.16);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #fca5a5;
+        }
+
+        .ai-quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .ai-chip {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #fff;
+            padding: 7px 12px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .ai-chip:hover {
+            background: rgba(239, 68, 68, 0.22);
+            border-color: rgba(239, 68, 68, 0.5);
+        }
+
+        .ai-output {
+            background: rgba(10, 10, 18, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            padding: 16px;
+            min-height: 110px;
+            max-height: 290px;
+            overflow-y: auto;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            color: var(--text-sub);
+            margin-bottom: 12px;
+            white-space: pre-line;
+        }
+
+        .ai-output strong { color: #fff; }
+
+        .ai-form {
+            display: flex;
+            gap: 10px;
+        }
+
+        .ai-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 12px;
+            padding: 11px 14px;
+            color: #fff;
+            font-size: 0.9rem;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .ai-input:focus {
+            border-color: var(--gold);
         }
 
         [data-reveal] {
             opacity: 0;
-            transform: translateY(25px);
-            transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+            transform: translateY(20px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
         }
 
         [data-reveal].revealed {
@@ -259,9 +462,8 @@
             transform: translateY(0);
         }
 
-        /* Footer */
         footer {
-            margin-top: 60px;
+            margin-top: 52px;
             color: var(--text-sub);
             font-size: 0.85rem;
             text-align: center;
@@ -269,6 +471,15 @@
     </style>
 </head>
 <body>
+
+    <!-- Pixelige Lichterkette -->
+    <div class="pixel-string-lights" aria-hidden="true">
+        <div class="pixel-wire"></div>
+        <div class="pixel-bulbs" id="pixel-bulbs"></div>
+    </div>
+
+    <!-- Schneefall -->
+    <canvas id="snow-canvas" aria-hidden="true"></canvas>
 
     <!-- Header Navigation -->
     <header>
@@ -301,24 +512,28 @@
 
         <!-- Column 1: About the Project -->
         <div class="preview-glass" data-reveal>
-            <h2>📖 <span data-i18n="about-title">Über das Projekt</span></h2>
-            <p style="color: var(--text-sub); font-size: 0.95rem; line-height: 1.6; margin-bottom: 15px;" data-i18n="about-text1">
+            <h2>
+                <span>📖 <span data-i18n="about-title">Über das Projekt</span></span>
+            </h2>
+            <p style="color: var(--text-sub); font-size: 0.94rem; line-height: 1.65; margin-bottom: 14px;" data-i18n="about-text1">
                 Quaps Attack ist ein etabliertes Minecraft-Projekt. Bei uns steht das gemeinsame Zocken, Bauen und Entdecken im Vordergrund. Wir veranstalten regelmäßig monatliche Vanilla-Projekte und stellen der Community eigene Client-Modpacks und Welt-Downloads bereit.
             </p>
-            <p style="color: var(--text-sub); font-size: 0.95rem; line-height: 1.6;" data-i18n="about-text2">
+            <p style="color: var(--text-sub); font-size: 0.94rem; line-height: 1.65;" data-i18n="about-text2">
                 Egal ob du mit unserem Client-Modpack auf jedem Vanilla-Server mit maximalen FPS durchstarten oder unsere vergangenen Projekt-Welten erkunden willst – hier bist du genau richtig!
             </p>
         </div>
 
         <!-- Column 2: Highlights & Quick Links -->
         <div class="preview-glass" data-reveal>
-            <h2>⚡ <span data-i18n="features-title">Projekt Highlights</span></h2>
+            <h2>
+                <span>⚡ <span data-i18n="features-title">Projekt Highlights</span></span>
+            </h2>
 
             <a href="https://drive.google.com/file/d/1BcKsVinGCCXw32Wg8v0pWCHs_NkQF90T/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="demo-box">
                 <div class="title" data-i18n="feat-dl-title">⬇️ Direkt-Download (Google Drive)</div>
                 <div class="desc" data-i18n="feat-dl-desc">Lade die aktuelle Datei direkt über Google Drive herunter und installiere sie in wenigen Schritten.</div>
             </a>
-            
+
             <a href="/quapspedia/index.html" class="demo-box">
                 <div class="title" data-i18n="feat1-title">📚 Quapspedia & Welten-Doku</div>
                 <div class="desc" data-i18n="feat1-desc">Alle Dokumentationen zu unseren Welten sowie Spieler-Profile und Skins auf einen Blick.</div>
@@ -333,6 +548,30 @@
                 <div class="title" data-i18n="feat3-title">⚙️ Performance Client</div>
                 <div class="desc" data-i18n="feat3-desc">Unser Modpack läuft zu 100% Client-side. Zocke überall mit max FPS & geiler Optik.</div>
             </div>
+        </div>
+
+        <!-- Column 3 (Full Width): QuapsSI Page Assistant -->
+        <div class="preview-glass span-full" data-reveal id="ai-assistant">
+            <h2>
+                <span>✨ <span data-i18n="ai-title">QuapsSI Seiten-Assistent</span></span>
+                <span class="ai-badge" data-i18n="ai-badge">SMART HUB AI</span>
+            </h2>
+
+            <div class="ai-quick-actions">
+                <button type="button" class="ai-chip" onclick="runAiAction('summarize')" data-i18n="ai-chip-sum">📝 Seite zusammenfassen</button>
+                <button type="button" class="ai-chip" onclick="runAiAction('client')" data-i18n="ai-chip-client">⚙️ Was macht der Client?</button>
+                <button type="button" class="ai-chip" onclick="runAiAction('links')" data-i18n="ai-chip-links">🧭 Wo finde ich was?</button>
+                <button type="button" class="ai-chip" onclick="runAiAction('translate')" data-i18n="ai-chip-trans">🌐 Kurz-Info übersetzen</button>
+            </div>
+
+            <div class="ai-output" id="ai-output">
+                Frag mich direkt etwas zur Seite oder klick oben auf „Seite zusammenfassen“!
+            </div>
+
+            <form class="ai-form" onsubmit="handleAiQuestion(event)">
+                <input type="text" id="ai-question-input" class="ai-input" placeholder="Stell eine Frage zu Quaps Attack, Modpack, Welten oder Downloads..." required>
+                <button type="submit" class="btn-primary" data-i18n="ai-ask-btn">Fragen</button>
+            </form>
         </div>
 
     </main>
@@ -365,7 +604,14 @@
                 "feat2-title": "🤖 QuapsSI Assistent",
                 "feat2-desc": "Direkter Zugang zu QuapsSI für schnelle Tipps und Unterstützung rund ums Projekt.",
                 "feat3-title": "⚙️ Performance Client",
-                "feat3-desc": "Unser Modpack läuft zu 100% Client-side. Zocke überall mit max FPS & geiler Optik."
+                "feat3-desc": "Unser Modpack läuft zu 100% Client-side. Zocke überall mit max FPS & geiler Optik.",
+                "ai-title": "QuapsSI Seiten-Assistent",
+                "ai-badge": "SMART HUB AI",
+                "ai-chip-sum": "📝 Seite zusammenfassen",
+                "ai-chip-client": "⚙️ Was macht der Client?",
+                "ai-chip-links": "🧭 Wo finde ich was?",
+                "ai-chip-trans": "🌐 Kurz-Info übersetzen",
+                "ai-ask-btn": "Fragen"
             },
             en: {
                 "nav-quapspedia": "📚 Quapspedia",
@@ -388,7 +634,14 @@
                 "feat2-title": "🤖 QuapsSI Assistant",
                 "feat2-desc": "Direct access to QuapsSI for quick tips and support around the project.",
                 "feat3-title": "⚙️ Performance Client",
-                "feat3-desc": "Our modpack is 100% client-side. Play anywhere with max FPS & stunning visuals."
+                "feat3-desc": "Our modpack is 100% client-side. Play anywhere with max FPS & stunning visuals.",
+                "ai-title": "QuapsSI Page Assistant",
+                "ai-badge": "SMART HUB AI",
+                "ai-chip-sum": "📝 Summarize Page",
+                "ai-chip-client": "⚙️ What does the client do?",
+                "ai-chip-links": "🧭 Where do I find what?",
+                "ai-chip-trans": "🌐 Translate Quick Info",
+                "ai-ask-btn": "Ask"
             }
         };
 
@@ -408,6 +661,9 @@
                 if (translations[lang][key]) el.innerHTML = translations[lang][key];
             });
             document.getElementById("langToggle").innerText = lang === 'de' ? "🌐 DE ➔ EN" : "🌐 EN ➔ DE";
+            document.getElementById("ai-question-input").placeholder = lang === 'de'
+                ? "Stell eine Frage zu Quaps Attack, Modpack, Welten oder Downloads..."
+                : "Ask a question about Quaps Attack, modpack, worlds, or downloads...";
             document.documentElement.setAttribute("lang", lang);
         }
 
@@ -415,11 +671,148 @@
             setLanguage(currentLang === 'de' ? 'en' : 'de');
         });
 
+        /* Pixelige Lichterkette generieren */
+        function buildPixelLights() {
+            const container = document.getElementById("pixel-bulbs");
+            if (!container) return;
+            const colors = ["c-red", "c-gold", "c-cyan", "c-green"];
+            const count = Math.max(12, Math.floor(window.innerWidth / 44));
+            container.innerHTML = "";
+            for (let i = 0; i < count; i++) {
+                const bulb = document.createElement("span");
+                bulb.className = `pixel-bulb ${colors[i % colors.length]}`;
+                bulb.style.marginTop = (i % 2 === 0 ? "2px" : "8px");
+                container.appendChild(bulb);
+            }
+        }
+
+        /* Schneefall auf Canvas */
+        function initSnow() {
+            const canvas = document.getElementById("snow-canvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            const flakes = Array.from({ length: 65 }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 2.4 + 1,
+                speedY: Math.random() * 1.1 + 0.45,
+                driftX: (Math.random() - 0.5) * 0.6,
+                alpha: Math.random() * 0.5 + 0.25
+            }));
+
+            window.addEventListener("resize", () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+                buildPixelLights();
+            });
+
+            function draw() {
+                ctx.clearRect(0, 0, width, height);
+                for (const f of flakes) {
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+                    ctx.fill();
+
+                    f.y += f.speedY;
+                    f.x += f.driftX;
+
+                    if (f.y > height) {
+                        f.y = -6;
+                        f.x = Math.random() * width;
+                    }
+                    if (f.x > width) f.x = 0;
+                    if (f.x < 0) f.x = width;
+                }
+                requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        /* Lokale Seiten-KI (Zusammenfassung, Navigation, Q&A) */
+        function setAiOutput(html) {
+            document.getElementById("ai-output").innerHTML = html;
+        }
+
+        function runAiAction(type) {
+            const isDe = currentLang === "de";
+
+            if (type === "summarize") {
+                setAiOutput(isDe
+                    ? "<strong>📝 Seitenzusammenfassung (Quaps Attack Hub):</strong>\n• <strong>Projekt:</strong> Über 1 Jahr aktives Minecraft-Projekt mit monatlichen Vanilla-Events, eigenen Welten und Custom Modpacks.\n• <strong>Performance Client:</strong> 100 % client-seitig für hohe FPS und Optik auf beliebigen Vanilla-Servern.\n• <strong>Bereiche:</strong> Direkt-Download über Google Drive, <em>Quapspedia</em> (Welten-Doku, Spieler & Skins), <em>QuapsSI</em> und <em>Management</em>."
+                    : "<strong>📝 Page Summary (Quaps Attack Hub):</strong>\n• <strong>Project:</strong> Over 1 year of Minecraft projects featuring monthly vanilla events, custom worlds, and client modpacks.\n• <strong>Performance Client:</strong> 100% client-side for high FPS and visuals on any vanilla server.\n• <strong>Sections:</strong> Direct Google Drive download, <em>Quapspedia</em> (world docs, players & skins), <em>QuapsSI</em>, and <em>Management</em>."
+                );
+                return;
+            }
+
+            if (type === "client") {
+                setAiOutput(isDe
+                    ? "<strong>⚙️ Performance Client:</strong>\nDas Modpack läuft zu <strong>100 % client-seitig</strong>. Du brauchst keine speziellen Server-Mods, kannst auf Vanilla-Servern joinen und bekommst mehr FPS sowie bessere Optik."
+                    : "<strong>⚙️ Performance Client:</strong>\nThe modpack runs <strong>100% client-side</strong>. No server mods required—join vanilla servers with boosted FPS and cleaner visuals."
+                );
+                return;
+            }
+
+            if (type === "links") {
+                setAiOutput(isDe
+                    ? "<strong>🧭 Schnelle Orientierung:</strong>\n• <strong>App & Download:</strong> Über den roten Haupt-Button oder den Direkt-Download (Google Drive).\n• <strong>Welten, Spieler & Skins:</strong> In der <em>Quapspedia</em> (<code>/quapspedia/index.html</code>).\n• <strong>Voller KI-Chat:</strong> Unter <em>QuapsSI</em> (<code>/si/index.html</code>)."
+                    : "<strong>🧭 Quick Navigation:</strong>\n• <strong>App & Download:</strong> Via the primary CTA button or Direct Download (Google Drive).\n• <strong>Worlds, Players & Skins:</strong> Inside <em>Quapspedia</em> (<code>/quapspedia/index.html</code>).\n• <strong>Full AI Chat:</strong> Under <em>QuapsSI</em> (<code>/si/index.html</code>)."
+                );
+                return;
+            }
+
+            if (type === "translate") {
+                setAiOutput(isDe
+                    ? "<strong>🌐 English Quick Summary:</strong>\nQuaps Attack hosts monthly vanilla Minecraft events, shares custom worlds, and offers a 100% client-side performance modpack. Check Quapspedia for world docs & skins or launch QuapsSI for help."
+                    : "<strong>🌐 Deutsche Kurzfassung:</strong>\nQuaps Attack veranstaltet monatliche Vanilla-Minecraft-Events, teilt eigene Welten und bietet ein 100 % client-seitiges Performance-Modpack. In der Quapspedia gibt es Welten-Dokus & Skins, bei QuapsSI Hilfe."
+                );
+            }
+        }
+
+        function handleAiQuestion(e) {
+            e.preventDefault();
+            const input = document.getElementById("ai-question-input");
+            const q = input.value.trim();
+            if (!q) return;
+
+            const lower = q.toLowerCase();
+            let reply = "";
+
+            if (lower.includes("download") || lower.includes("laden") || lower.includes("app") || lower.includes("drive")) {
+                reply = "<strong>⬇️ Downloads:</strong> Den Direkt-Download findest du über den Button <em>„App & Download starten“</em> im Hero-Bereich oder direkt im Bereich <em>Projekt Highlights</em> über Google Drive.";
+            } else if (lower.includes("skin") || lower.includes("spieler") || lower.includes("welt") || lower.includes("wiki") || lower.includes("quapspedia")) {
+                reply = "<strong>📚 Quapspedia:</strong> Alle Dokumentationen zu den Quapswelten sowie Spieler-Profile und Skins findest du unter <code>/quapspedia/index.html</code>.";
+            } else if (lower.includes("fps") || lower.includes("modpack") || lower.includes("client") || lower.includes("vanilla")) {
+                reply = "<strong>⚙️ Modpack & Vanilla:</strong> Das Client-Modpack läuft zu 100 % client-side und ist auf maximale FPS und Optik auf Vanilla-Servern ausgelegt.";
+            } else if (lower.includes("zusammen") || lower.includes("überblick") || lower.includes("tl;dr")) {
+                runAiAction("summarize");
+                input.value = "";
+                return;
+            } else {
+                reply = `<strong>🤖 Zu deiner Frage („${escapeText(q)}“):</strong>\nAuf dieser Hub-Seite dreht sich alles um <strong>Quaps Attack</strong> (monatliche Vanilla-Projekte, eigene Welten, 100 % client-seitiges Performance-Modpack, Downloads und Quapspedia). Für tiefere Fragen kannst du auch direkt <a href="/si/index.html" style="color:#f5c518;">QuapsSI</a> öffnen.`;
+            }
+
+            setAiOutput(reply);
+            input.value = "";
+        }
+
+        function escapeText(str) {
+            return str.replace(/[&<>"']/g, m => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+            }[m]));
+        }
+
         document.addEventListener("DOMContentLoaded", function() {
             setLanguage(currentLang);
+            buildPixelLights();
+            initSnow();
+
             const reveals = document.querySelectorAll("[data-reveal]");
             function checkReveal() {
-                const triggerBottom = window.innerHeight * 0.85;
+                const triggerBottom = window.innerHeight * 0.9;
                 reveals.forEach(el => {
                     if (el.getBoundingClientRect().top < triggerBottom) el.classList.add("revealed");
                 });
