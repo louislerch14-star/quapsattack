@@ -48,6 +48,7 @@
     }
 
     .app-shell {
+      position: relative;
       height: 100vh;
       width: 100vw;
       display: flex;
@@ -71,6 +72,13 @@
         radial-gradient(circle at 85% 85%, rgba(168, 85, 247, 0.18) 0%, transparent 48%);
     }
 
+    .app-shell.christmas-active {
+      background-image:
+        radial-gradient(circle at 15% 18%, rgba(239, 68, 68, 0.22) 0%, transparent 48%),
+        radial-gradient(circle at 50% 10%, rgba(245, 197, 24, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 85% 82%, rgba(16, 185, 129, 0.2) 0%, transparent 50%);
+    }
+
     .app-shell.overdrive-mode {
       background-image:
         radial-gradient(circle at 20% 20%, rgba(245, 197, 24, 0.25) 0%, transparent 48%),
@@ -79,6 +87,100 @@
 
     .app-shell.barrel-roll {
       transform: rotate(360deg);
+    }
+
+    /* Weihnachts-Schnee & Lichterkette */
+    #xmas-snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 65;
+    }
+
+    .xmas-string-lights {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 44px;
+      pointer-events: none;
+      z-index: 66;
+      overflow: hidden;
+    }
+
+    .xmas-wire {
+      position: absolute;
+      top: 5px;
+      left: -6px;
+      right: -6px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .xmas-bulbs {
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      padding: 5px 14px 0;
+      gap: 10px;
+    }
+
+    .xmas-bulb {
+      width: 10px;
+      height: 14px;
+      border-radius: 999px;
+      position: relative;
+      animation: xmasGlow 1.7s ease-in-out infinite alternate;
+    }
+
+    .xmas-bulb::before {
+      content: "";
+      position: absolute;
+      top: -3px;
+      left: 2px;
+      width: 6px;
+      height: 4px;
+      background: #52525b;
+      border-radius: 2px;
+    }
+
+    .xmas-bulb.b-red {
+      background: #ef4444;
+      color: #ef4444;
+      animation-delay: 0s;
+    }
+
+    .xmas-bulb.b-gold {
+      background: #f5c518;
+      color: #f5c518;
+      animation-delay: 0.35s;
+    }
+
+    .xmas-bulb.b-green {
+      background: #10b981;
+      color: #10b981;
+      animation-delay: 0.7s;
+    }
+
+    .xmas-bulb.b-ice {
+      background: #38bdf8;
+      color: #38bdf8;
+      animation-delay: 1.05s;
+    }
+
+    @keyframes xmasGlow {
+      0% {
+        opacity: 0.45;
+        box-shadow: 0 0 4px currentColor;
+        transform: translateY(0px);
+      }
+      100% {
+        opacity: 1;
+        box-shadow: 0 0 14px currentColor, 0 2px 18px currentColor;
+        transform: translateY(2px);
+      }
     }
 
     .glass-card {
@@ -236,6 +338,8 @@
       background: rgba(10, 10, 18, 0.92);
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       flex-shrink: 0;
+      position: relative;
+      z-index: 10;
     }
 
     .brand-badge {
@@ -273,6 +377,8 @@
       display: flex;
       gap: 16px;
       padding: 16px;
+      position: relative;
+      z-index: 10;
     }
 
     .sidebar {
@@ -527,7 +633,7 @@
       }
     });
 
-    const QUAPSSI_EMBEDDED_KEY = 'AQ.Ab8RN6K2I-hsLsO513OcUYYYn4hknAn97DE7w8hdCRcSPnjTNQ';
+    const QUAPSSI_EMBEDDED_KEY = 'AQ.Ab8RN6KAITBRSJCMKzX0dgeWqzTVqBdqU6CCwf6s6OPdbVbyRA';
     const MAIN_GROUP_NAME = 'QuapsAttack Main Squad';
 
     function isManagementRole(role) {
@@ -539,15 +645,111 @@
     async function syncUserSettingsToCloud(userId, patchObj) {
       if (!userId || !patchObj) return;
       try {
-        await supabase
+        const { error } = await supabase
           .from('profiles')
           .update({ ...patchObj, updated_at: new Date().toISOString() })
           .eq('id', userId);
+        if (error && error.message && error.message.includes('schema cache')) {
+          const fallback = { ...patchObj };
+          delete fallback.updated_at;
+          await supabase.from('profiles').update(fallback).eq('id', userId);
+        }
       } catch {}
     }
 
     // =========================================================================
-    // 2. RECHTSKLICK-KONTEXTMENÜ
+    // 2. WEIHNACHTS-OVERLAY (Lichterkette + Schnee-Canvas)
+    // =========================================================================
+    const XMAS_BULB_COLORS = ['b-red', 'b-gold', 'b-green', 'b-ice'];
+
+    function ChristmasOverlay({ enabled }) {
+      const canvasRef = useRef(null);
+
+      useEffect(() => {
+        if (!enabled) return;
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        let animId = 0;
+        let width = (canvas.width = window.innerWidth);
+        let height = (canvas.height = window.innerHeight);
+
+        const handleResize = () => {
+          if (!canvas) return;
+          width = canvas.width = window.innerWidth;
+          height = canvas.height = window.innerHeight;
+        };
+        window.addEventListener('resize', handleResize);
+
+        const flakeCount = Math.min(95, Math.max(40, Math.floor(width / 18)));
+        const flakes = Array.from({ length: flakeCount }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          r: 1.5 + Math.random() * 3.2,
+          speedY: 0.6 + Math.random() * 1.4,
+          drift: (Math.random() - 0.5) * 0.7,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.35 + Math.random() * 0.55
+        }));
+
+        const renderSnow = () => {
+          ctx.clearRect(0, 0, width, height);
+          for (const f of flakes) {
+            f.y += f.speedY;
+            f.phase += 0.018;
+            f.x += f.drift + Math.sin(f.phase) * 0.35;
+
+            if (f.y > height + 8) {
+              f.y = -8;
+              f.x = Math.random() * width;
+            }
+            if (f.x > width + 8) f.x = -8;
+            if (f.x < -8) f.x = width + 8;
+
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+            ctx.fill();
+          }
+          animId = requestAnimationFrame(renderSnow);
+        };
+
+        renderSnow();
+
+        return () => {
+          cancelAnimationFrame(animId);
+          window.removeEventListener('resize', handleResize);
+        };
+      }, [enabled]);
+
+      if (!enabled) return null;
+
+      return React.createElement(
+        React.Fragment,
+        null,
+        React.createElement('canvas', { id: 'xmas-snow-canvas', ref: canvasRef }),
+        React.createElement(
+          'div',
+          { className: 'xmas-string-lights', 'aria-hidden': 'true' },
+          React.createElement('div', { className: 'xmas-wire' }),
+          React.createElement(
+            'div',
+            { className: 'xmas-bulbs' },
+            Array.from({ length: 28 }).map((_, idx) =>
+              React.createElement('span', {
+                key: idx,
+                className: `xmas-bulb ${XMAS_BULB_COLORS[idx % XMAS_BULB_COLORS.length]}`
+              })
+            )
+          )
+        )
+      );
+    }
+
+    // =========================================================================
+    // 3. RECHTSKLICK-KONTEXTMENÜ
     // =========================================================================
     function ContextMenuPopup({ menuState, onClose }) {
       if (!menuState || !menuState.items || menuState.items.length === 0) return null;
@@ -604,7 +806,7 @@
     }
 
     // =========================================================================
-    // 3. DESIGN-CUSTOMIZER (Farben, Mood, Glass, Radius, Schriftgröße)
+    // 4. DESIGN-CUSTOMIZER (+ Weihnachtsstimmung Toggle)
     // =========================================================================
     const DESIGN_KEY = 'quaps_design_v1';
     const ACCENT_PRESETS = [
@@ -624,7 +826,8 @@
       bgBase: '#0a0a12',
       glassOpacity: 0.85,
       radiusStyle: 'modern',
-      fontScale: 1.0
+      fontScale: 1.0,
+      christmasMode: false
     };
 
     function getSavedDesign() {
@@ -646,9 +849,11 @@
       const baseMap = {
         night: '#0a0a12',
         cozy: '#140f0c',
-        cyber: '#070c16'
+        cyber: '#070c16',
+        christmas: '#0b1414'
       };
-      const baseColor = baseMap[design.bgMood] || '#0a0a12';
+      const moodKey = design.christmasMode ? 'christmas' : design.bgMood;
+      const baseColor = baseMap[moodKey] || '#0a0a12';
       root.style.setProperty('--bg-base', baseColor);
 
       if (design.radiusStyle === 'sharp') {
@@ -667,7 +872,7 @@
     }
 
     // =========================================================================
-    // 4. HARDWARE MEDIA SETTINGS (Mikrofon, Kamera & Ausgang)
+    // 5. HARDWARE MEDIA SETTINGS (Mikrofon, Kamera & Ausgang)
     // =========================================================================
     const MEDIA_PREFS_KEY = 'quaps_media_devices_v1';
 
@@ -689,7 +894,7 @@
     }
 
     // =========================================================================
-    // 5. SOUND ENGINE MIT 3 UMSCHALTBAREN SOUNDPACKS + CLOUD SYNC
+    // 6. SOUND ENGINE MIT 4 SOUNDPACKS (inkl. WEIHNACHTEN) + CLOUD SYNC
     // =========================================================================
     const SOUND_EVENTS = [
       { key: 'chat_message', label: 'Eingehende Chat-Nachricht', desc: 'Ton bei neuen DMs & Gruppennachrichten' },
@@ -720,6 +925,11 @@
         name: 'Retro Arcade',
         badge: '🕹️ 8-Bit Classic',
         desc: 'Verspielte Square-/Pulse-Töne im klassischen Gaming- und Konsolen-Stil.'
+      },
+      christmas: {
+        name: 'Weihnachten',
+        badge: '🎄 Winter & Glocken',
+        desc: 'Festliche Glockenspiel- & Schlittenglöckchen-Klänge mit warmem Winter-Charme.'
       }
     };
 
@@ -844,16 +1054,16 @@
           const pack = this.settings.pack || 'cozy';
 
           const defaultWave =
-            pack === 'cozy' ? 'sine' : pack === 'cyber' ? 'triangle' : 'square';
+            pack === 'cozy' ? 'sine' : pack === 'cyber' ? 'triangle' : pack === 'christmas' ? 'sine' : 'square';
           const ampScale =
-            pack === 'cozy' ? 0.16 : pack === 'cyber' ? 0.2 : 0.12;
+            pack === 'cozy' ? 0.16 : pack === 'cyber' ? 0.2 : pack === 'christmas' ? 0.17 : 0.12;
 
           const note = (freq, delay, dur, type = defaultWave, amp = 1) => {
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.type = type;
             osc.frequency.setValueAtTime(freq, now + delay);
-            const attack = pack === 'cozy' ? 0.035 : 0.01;
+            const attack = pack === 'cozy' || pack === 'christmas' ? 0.025 : 0.01;
             const peak = Math.max(0.001, vol * ampScale * amp);
             gain.gain.setValueAtTime(0.0001, now + delay);
             gain.gain.exponentialRampToValueAtTime(peak, now + delay + attack);
@@ -864,7 +1074,72 @@
             osc.stop(now + delay + dur + 0.03);
           };
 
-          if (pack === 'cozy') {
+          if (pack === 'christmas') {
+            switch (key) {
+              case 'chat_message':
+                note(659.25, 0, 0.2, 'sine', 0.9);
+                note(783.99, 0.1, 0.22, 'sine', 0.85);
+                note(1046.5, 0.2, 0.32, 'triangle', 0.75);
+                break;
+              case 'chat_mention':
+                note(783.99, 0, 0.16, 'sine', 1.0);
+                note(987.77, 0.11, 0.16, 'sine', 1.0);
+                note(1174.66, 0.22, 0.18, 'triangle', 0.9);
+                note(1567.98, 0.34, 0.36, 'sine', 0.95);
+                break;
+              case 'call_incoming':
+                note(659.25, 0, 0.18, 'sine', 1.0);
+                note(659.25, 0.18, 0.24, 'sine', 1.0);
+                note(659.25, 0.44, 0.18, 'sine', 0.95);
+                note(783.99, 0.64, 0.16, 'triangle', 0.9);
+                note(523.25, 0.82, 0.18, 'sine', 0.9);
+                note(587.33, 1.0, 0.18, 'sine', 0.9);
+                note(659.25, 1.18, 0.42, 'sine', 1.0);
+                break;
+              case 'call_connected':
+                note(523.25, 0, 0.16, 'sine', 0.9);
+                note(659.25, 0.11, 0.16, 'sine', 0.9);
+                note(783.99, 0.22, 0.16, 'sine', 0.9);
+                note(1046.5, 0.33, 0.34, 'triangle', 0.85);
+                break;
+              case 'call_ended':
+                note(783.99, 0, 0.18, 'sine', 0.85);
+                note(659.25, 0.15, 0.2, 'sine', 0.8);
+                note(523.25, 0.32, 0.34, 'sine', 0.8);
+                break;
+              case 'pinboard_post':
+                note(587.33, 0, 0.16, 'sine', 0.9);
+                note(880, 0.11, 0.18, 'triangle', 0.85);
+                note(1174.66, 0.22, 0.3, 'sine', 0.85);
+                break;
+              case 'pinboard_reply':
+                note(783.99, 0, 0.15, 'sine', 0.85);
+                note(1046.5, 0.11, 0.24, 'sine', 0.85);
+                break;
+              case 'calendar_event':
+                note(659.25, 0, 0.15, 'sine', 0.95);
+                note(783.99, 0.13, 0.15, 'sine', 0.95);
+                note(1046.5, 0.26, 0.34, 'triangle', 0.9);
+                break;
+              case 'upload_success':
+                note(523.25, 0, 0.14, 'sine', 0.9);
+                note(659.25, 0.1, 0.14, 'sine', 0.9);
+                note(783.99, 0.2, 0.14, 'sine', 0.9);
+                note(1046.5, 0.3, 0.34, 'triangle', 0.95);
+                break;
+              case 'error_alert':
+                note(311.13, 0, 0.2, 'triangle', 0.85);
+                note(261.63, 0.16, 0.28, 'sine', 0.85);
+                break;
+              case 'easter_egg':
+                note(523.25, 0, 0.15, 'sine', 1.0);
+                note(659.25, 0.12, 0.15, 'sine', 1.0);
+                note(783.99, 0.24, 0.15, 'triangle', 1.0);
+                note(1046.5, 0.36, 0.2, 'sine', 1.0);
+                note(1318.51, 0.5, 0.42, 'triangle', 0.95);
+                break;
+            }
+          } else if (pack === 'cozy') {
             switch (key) {
               case 'chat_message':
                 note(523.25, 0, 0.22, 'sine', 0.9);
@@ -1072,7 +1347,7 @@
     }
 
     // =========================================================================
-    // 6. GEMINI API ANBINDUNG (QuapsSI — Neutral, Anpassungsfähig & Unparteiisch)
+    // 7. GEMINI API ANBINDUNG (QuapsSI)
     // =========================================================================
     const QUAPSSI_PERSONALITY = `
 Du bist QuapsSI — der neutrale, anpassungsfähige Assistent in der QuapsAttack Suite.
@@ -1142,7 +1417,7 @@ Grundprinzipien:
     }
 
     // =========================================================================
-    // 7. AUTH SCREEN
+    // 8. AUTH SCREEN
     // =========================================================================
     function AuthView({ onToast }) {
       const [mode, setMode] = useState('login');
@@ -1192,7 +1467,7 @@ Grundprinzipien:
 
       return React.createElement(
         'div',
-        { style: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 } },
+        { style: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, position: 'relative', zIndex: 10 } },
         React.createElement(
           'div',
           { className: 'glass-card', style: { width: '100%', maxWidth: 420, padding: 30 } },
@@ -1303,7 +1578,7 @@ Grundprinzipien:
     }
 
     // =========================================================================
-    // 8. PROFIL BEARBEITEN MODAL
+    // 9. PROFIL BEARBEITEN MODAL
     // =========================================================================
     function ProfileModal({ profile, onClose, onSaved, onToast }) {
       const [username, setUsername] = useState(profile.username || '');
@@ -1370,20 +1645,24 @@ Grundprinzipien:
         e.preventDefault();
         setSaving(true);
         try {
-          const payload = {
+          const basePayload = {
             id: profile.id,
             username: username.trim() || profile.username,
             custom_status: customStatus,
             custom_status_text: customStatusText.trim() || null,
             avatar_url: avatarUrl.trim() || null,
-            personality_quote: personalityQuote.trim() || null,
-            updated_at: new Date().toISOString()
+            personality_quote: personalityQuote.trim() || null
           };
-          const { data, error } = await supabase
+          let { data, error } = await supabase
             .from('profiles')
-            .upsert(payload)
+            .upsert({ ...basePayload, updated_at: new Date().toISOString() })
             .select('*')
             .single();
+          if (error && error.message && error.message.includes('updated_at')) {
+            const retry = await supabase.from('profiles').upsert(basePayload).select('*').single();
+            data = retry.data;
+            error = retry.error;
+          }
           if (error) throw error;
           soundEngine.play('upload_success');
           onSaved(data);
@@ -1512,7 +1791,7 @@ Grundprinzipien:
     }
 
     // =========================================================================
-    // 9. MANAGEMENT-PANEL: ROLLEN & GRUPPEN VERWALTEN
+    // 10. MANAGEMENT-PANEL: ROLLEN & GRUPPEN VERWALTEN
     // =========================================================================
     const PRESET_ROLES = ['Management', 'Admin', 'Moderator', 'Squad-Leader', 'VIP', 'Member'];
 
@@ -1737,7 +2016,7 @@ Grundprinzipien:
     }
 
     // =========================================================================
-    // 10. ÜBERARBEITETE WEBRTC ANRUF-LOGIK (Sauberer State + Klingelton + Cleanup)
+    // 11. ÜBERARBEITETE WEBRTC ANRUF-LOGIK
     // =========================================================================
     function CallOverlay({ callState, setCallState, currentUser, signalChannel, onToast }) {
       const [muted, setMuted] = useState(false);
@@ -2098,9 +2377,9 @@ Grundprinzipien:
     }
 
     // =========================================================================
-    // 11. MODUL 1: DIRECT MESSAGES & AUTOMATISCHE MAIN-GRUPPE + RECHTSKLICK
+    // 12. MODUL 1: DIRECT MESSAGES & AUTOMATISCHE MAIN-GRUPPE + RECHTSKLICK
     // =========================================================================
-    const QUICK_EMOJIS = ['🔥', '💀', '😂', '👍', '⚡', '☕', '🚀'];
+    const QUICK_EMOJIS = ['🔥', '💀', '😂', '👍', '⚡', '☕', '🎄', '🚀'];
 
     function ChatModule({ currentUser, currentProfile, profilesMap, signalChannel, setCallState, onUnreadChange, onOpenContextMenu, onEasterEgg, onToast }) {
       const [rooms, setRooms] = useState([]);
@@ -3050,7 +3329,7 @@ Grundprinzipien:
     }
 
     // =========================================================================
-    // 12. MODUL 2: KALENDER (Monat, Woche, Liste & Tagesansicht)
+    // 13. MODUL 2: KALENDER
     // =========================================================================
     function CalendarModule({ currentUser, profilesMap, onToast }) {
       const [events, setEvents] = useState([]);
@@ -3362,7 +3641,7 @@ Grundprinzipien:
     }
 
     // =========================================================================
-    // 13. MODUL 3: MEDIATHEK & ORDNERSTRUKTUR
+    // 14. MODUL 3: MEDIATHEK & ORDNERSTRUKTUR
     // =========================================================================
     function VaultModule({ currentUser, profilesMap, onToast }) {
       const [items, setItems] = useState([]);
@@ -3747,7 +4026,7 @@ Grundprinzipien:
     }
 
     // =========================================================================
-    // 14. MODUL 4: PINNWAND (+ RECHTSKLICK & MANAGEMENT)
+    // 15. MODUL 4: PINNWAND
     // =========================================================================
     const REACTION_EMOJIS = ['🔥', '👍', '⚡', '🎯'];
 
@@ -4017,8 +4296,8 @@ Grundprinzipien:
                 { className: 'select-field', style: { width: 'auto', padding: '6px 10px' }, value: filterStatus, onChange: (e) => setFilterStatus(e.target.value) },
                 React.createElement('option', { value: 'ALL' }, 'Alle Status'),
                 React.createElement('option', { value: 'Aktiv' }, 'Aktiv'),
-                React.createElement('option', { value: 'Erledigt' }, 'Erledigt'),
-                React.createElement('option', { value: 'Wichtig' }, 'Wichtig')
+                React.createElement('option', { value: 'Wichtig' }, 'Wichtig'),
+                React.createElement('option', { value: 'Erledigt' }, 'Erledigt')
               )
             )
           ),
@@ -4214,7 +4493,7 @@ Grundprinzipien:
     }
 
     // =========================================================================
-    // 15. MODUL 5: QUAPSSI KI-TERMINAL (Key fest hinterlegt + Quick Prompts)
+    // 16. MODUL 5: QUAPSSI KI-TERMINAL
     // =========================================================================
     const QUAPSSI_QUICK_PROMPTS = [
       'Erstelle ein kurzes Event-Briefing für heute Abend',
@@ -4360,7 +4639,7 @@ Grundprinzipien:
     }
 
     // =========================================================================
-    // 16. MODUL 6: AUDIO, VIDEO, 3 SOUNDPACKS & DESIGN-CUSTOMIZER
+    // 17. MODUL 6: AUDIO, VIDEO, SOUNDPACKS (inkl. WEIHNACHTEN) & DESIGN
     // =========================================================================
     function SettingsStudioModule({ currentUserId, design, onChangeDesign, onToast }) {
       const [subTab, setSubTab] = useState('design');
@@ -4549,6 +4828,28 @@ Grundprinzipien:
         reader.readAsDataURL(file);
       };
 
+      const toggleChristmasMood = () => {
+        const nextXmas = !design.christmasMode;
+        if (nextXmas) {
+          soundEngine.setPack('christmas');
+          soundEngine.play('easter_egg', true);
+          onChangeDesign({
+            ...design,
+            christmasMode: true,
+            accentHex: '#ef4444',
+            accentHover: '#dc2626',
+            accentGlow: 'rgba(239, 68, 68, 0.45)'
+          });
+          onToast('🎄 Weihnachtsstimmung & Soundpack „Weihnachten“ aktiviert!');
+        } else {
+          onChangeDesign({
+            ...design,
+            christmasMode: false
+          });
+          onToast('Weihnachtsstimmung deaktiviert.');
+        }
+      };
+
       return React.createElement(
         'div',
         { className: 'glass-card', style: { flex: 1, minHeight: 0, padding: 18, display: 'flex', flexDirection: 'column', gap: 14 } },
@@ -4558,9 +4859,9 @@ Grundprinzipien:
           React.createElement(
             'div',
             null,
-            React.createElement('h2', { style: { fontSize: 17, fontWeight: 800 } }, 'Design, 3 Soundpacks & Media-Studio'),
+            React.createElement('h2', { style: { fontSize: 17, fontWeight: 800 } }, 'Design, Soundpacks & Media-Studio'),
             React.createElement('div', { style: { fontSize: 12, color: 'var(--text-muted)' } },
-              'Passe das Design frei an, wähle zwischen 3 Soundpacks und teste Mikrofon & Kamera'
+              'Weihnachtsstimmung & Soundpack Weihnachten, Design anpassen sowie Mikrofon & Kamera testen'
             )
           ),
           React.createElement(
@@ -4569,12 +4870,12 @@ Grundprinzipien:
             React.createElement(
               'button',
               { className: `pill-tab ${subTab === 'design' ? 'active' : ''}`, onClick: () => setSubTab('design') },
-              '🎨 Design-Customizing'
+              '🎨 Design & Weihnachten'
             ),
             React.createElement(
               'button',
               { className: `pill-tab ${subTab === 'sounds' ? 'active' : ''}`, onClick: () => setSubTab('sounds') },
-              '🔊 3 Soundpacks'
+              '🔊 Soundpacks'
             ),
             React.createElement(
               'button',
@@ -4590,6 +4891,40 @@ Grundprinzipien:
           React.createElement(
             'div',
             { className: 'nested-box', style: { padding: 16, display: 'flex', flexDirection: 'column', gap: 14 } },
+            React.createElement(
+              'div',
+              {
+                className: 'nested-box',
+                style: {
+                  padding: 12,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 10,
+                  borderColor: design.christmasMode ? 'rgba(16, 185, 129, 0.55)' : 'rgba(245, 197, 24, 0.35)',
+                  background: design.christmasMode ? 'rgba(16, 185, 129, 0.1)' : 'rgba(245, 197, 24, 0.06)'
+                }
+              },
+              React.createElement(
+                'div',
+                null,
+                React.createElement('div', { style: { fontWeight: 800, fontSize: 13.5, color: '#f5c518' } }, '🎄 Weihnachtsstimmung'),
+                React.createElement('div', { style: { fontSize: 11.5, color: 'var(--text-muted)' } },
+                  'Lichterkette, Schneefall & Soundpack „Weihnachten“'
+                )
+              ),
+              React.createElement(
+                'button',
+                {
+                  type: 'button',
+                  className: design.christmasMode ? 'btn-primary' : 'btn-secondary',
+                  style: design.christmasMode ? { background: '#10b981', boxShadow: '0 4px 16px rgba(16,185,129,0.4)' } : {},
+                  onClick: toggleChristmasMood
+                },
+                design.christmasMode ? '✓ Aktiv' : 'Anmachen'
+              )
+            ),
+
             React.createElement('h3', { style: { fontSize: 15, fontWeight: 700 } }, 'Akzentfarbe & Stimmung'),
             React.createElement(
               'div',
@@ -4646,8 +4981,8 @@ Grundprinzipien:
                     {
                       key: m.id,
                       type: 'button',
-                      className: `pill-tab ${design.bgMood === m.id ? 'active' : ''}`,
-                      onClick: () => onChangeDesign({ ...design, bgMood: m.id })
+                      className: `pill-tab ${!design.christmasMode && design.bgMood === m.id ? 'active' : ''}`,
+                      onClick: () => onChangeDesign({ ...design, christmasMode: false, bgMood: m.id })
                     },
                     m.label
                   )
@@ -4747,7 +5082,7 @@ Grundprinzipien:
           null,
           React.createElement(
             'div',
-            { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 } },
+            { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 } },
             Object.entries(SOUNDPACKS).map(([packKey, packInfo]) => {
               const active = soundSettings.pack === packKey;
               return React.createElement(
@@ -5055,7 +5390,7 @@ Grundprinzipien:
     }
 
     // =========================================================================
-    // 17. ROOT APP
+    // 18. ROOT APP
     // =========================================================================
     const KONAMI_SEQ = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 
@@ -5298,7 +5633,11 @@ Grundprinzipien:
 
       return React.createElement(
         'div',
-        { className: `app-shell ${moodClass} ${overdrive ? 'overdrive-mode' : ''} ${barrelRoll ? 'barrel-roll' : ''}` },
+        {
+          className: `app-shell ${moodClass} ${design.christmasMode ? 'christmas-active' : ''} ${overdrive ? 'overdrive-mode' : ''} ${barrelRoll ? 'barrel-roll' : ''}`
+        },
+        React.createElement(ChristmasOverlay, { enabled: Boolean(design.christmasMode) }),
+
         React.createElement(
           'header',
           { className: 'top-bar' },
@@ -5311,27 +5650,65 @@ Grundprinzipien:
               React.createElement('span', { className: 'gold-gradient-text' }, 'ATTACK')
             ),
             React.createElement('span', { className: 'badge-gold' }, tabLabels[activeTab] || 'SUITE'),
+            design.christmasMode && React.createElement('span', { className: 'badge-green' }, '🎄 WEIHNACHTEN'),
             overdrive && React.createElement('span', { className: 'badge-red' }, '⚡ OVERDRIVE')
           ),
-          session?.user && React.createElement(
+          React.createElement(
             'div',
             { style: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 12.5, color: 'var(--text-muted)' } },
-            React.createElement('span', {
-              style: { width: 8, height: 8, borderRadius: '50%', background: statusDotColor, display: 'inline-block' }
-            }),
-            React.createElement('span', { style: { color: '#fff', fontWeight: 600 } },
-              currentProfile?.username || session.user.email
+            React.createElement(
+              'button',
+              {
+                type: 'button',
+                className: design.christmasMode ? 'btn-primary' : 'btn-secondary',
+                style: {
+                  padding: '5px 10px',
+                  fontSize: 11.5,
+                  ...(design.christmasMode
+                    ? { background: '#10b981', boxShadow: '0 2px 12px rgba(16,185,129,0.4)' }
+                    : {})
+                },
+                onClick: () => {
+                  const nextXmas = !design.christmasMode;
+                  if (nextXmas) {
+                    soundEngine.setPack('christmas');
+                    soundEngine.play('easter_egg', true);
+                    handleChangeDesign({
+                      ...design,
+                      christmasMode: true,
+                      accentHex: '#ef4444',
+                      accentHover: '#dc2626',
+                      accentGlow: 'rgba(239, 68, 68, 0.45)'
+                    });
+                    showToast('🎄 Weihnachtsstimmung & Soundpack „Weihnachten“ an!');
+                  } else {
+                    handleChangeDesign({ ...design, christmasMode: false });
+                    showToast('Weihnachtsstimmung aus.');
+                  }
+                }
+              },
+              design.christmasMode ? '🎄 Weihnachten: AN' : '🎄 Weihnachten'
             ),
-            currentProfile?.role && React.createElement(
-              'span',
-              { className: canManageRoles ? 'badge-gold' : 'badge-green' },
-              currentProfile.role
+            session?.user && React.createElement(
+              React.Fragment,
+              null,
+              React.createElement('span', {
+                style: { width: 8, height: 8, borderRadius: '50%', background: statusDotColor, display: 'inline-block' }
+              }),
+              React.createElement('span', { style: { color: '#fff', fontWeight: 600 } },
+                currentProfile?.username || session.user.email
+              ),
+              currentProfile?.role && React.createElement(
+                'span',
+                { className: canManageRoles ? 'badge-gold' : 'badge-green' },
+                currentProfile.role
+              )
             )
           )
         ),
 
         !authChecked
-          ? React.createElement('div', { style: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' } }, 'Lade QuapsAttack...')
+          ? React.createElement('div', { style: { flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', position: 'relative', zIndex: 10 } }, 'Lade QuapsAttack...')
           : !session?.user
           ? React.createElement(AuthView, { onToast: showToast })
           : React.createElement(
@@ -5379,9 +5756,17 @@ Grundprinzipien:
                   ),
                   React.createElement(
                     'div',
-                    { style: { display: 'flex', gap: 6 } },
-                    React.createElement('button', { className: 'btn-secondary', style: { flex: 1, padding: '6px 8px' }, onClick: () => setShowProfileModal(true) }, '✏️ Profil'),
-                    React.createElement('button', { className: 'btn-danger', onClick: handleSignOut }, 'Logout')
+                    { style: { display: 'flex', gap: 6, marginTop: 2 } },
+                    React.createElement('button', {
+                      className: 'btn-secondary',
+                      style: { flex: 1, padding: '6px 8px', fontSize: 12 },
+                      onClick: () => setShowProfileModal(true)
+                    }, 'Profil'),
+                    React.createElement('button', {
+                      className: 'btn-secondary',
+                      style: { padding: '6px 9px', fontSize: 12 },
+                      onClick: handleSignOut
+                    }, 'Logout')
                   )
                 )
               ),
@@ -5448,40 +5833,56 @@ Grundprinzipien:
           onToast: showToast
         }),
 
-        callState && session?.user && React.createElement(CallOverlay, {
+        callState && React.createElement(CallOverlay, {
           callState,
           setCallState,
-          currentUser: session.user,
+          currentUser: session?.user,
           signalChannel: signalChannelRef.current,
           onToast: showToast
         }),
 
         showSecretHud && React.createElement(
           'div',
-          { className: 'modal-backdrop', onClick: () => setShowSecretHud(false) },
+          { className: 'modal-backdrop', style: { zIndex: 150 }, onClick: () => setShowSecretHud(false) },
           React.createElement(
             'div',
-            { className: 'glass-card', style: { width: '100%', maxWidth: 440, padding: 24, textAlign: 'center' }, onClick: (e) => e.stopPropagation() },
-            React.createElement('div', { className: 'badge-gold', style: { display: 'inline-block', marginBottom: 10 } }, 'SECRET REACTOR HUD'),
-            React.createElement('h3', { style: { fontSize: 19, fontWeight: 800, marginBottom: 8 } }, '🕵️ QuapsAttack Secret Bunker'),
-            React.createElement('p', { style: { fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: 14 } },
-              'Du hast das geheime Kommando-Menü entdeckt! Probiere auch den Konami-Code (↑↑↓↓←→←→BA) oder tippe /barrelroll im Chat.'
+            { className: 'glass-card', style: { width: '100%', maxWidth: 420, padding: 22 }, onClick: (e) => e.stopPropagation() },
+            React.createElement('div', { className: 'badge-gold', style: { display: 'inline-block', marginBottom: 8 } }, '🕹️ SECRET COMMANDER HUD'),
+            React.createElement('h3', { style: { fontSize: 17, fontWeight: 800, marginBottom: 10 } }, 'Geheime Squad-Konsole'),
+            React.createElement(
+              'div',
+              { className: 'nested-box', style: { padding: 12, fontSize: 12.5, lineHeight: 1.6, marginBottom: 14, color: 'var(--text-muted)' } },
+              `• Aktive Squad-Profile: ${Object.keys(profilesMap).length}`,
+              React.createElement('br'),
+              `• Weihnachten-Modus: ${design.christmasMode ? 'AKTIV 🎄' : 'AUS'}`,
+              React.createElement('br'),
+              `• Overdrive-Status: ${overdrive ? 'AKTIV ⚡' : 'STANDBY'}`,
+              React.createElement('br'),
+              '• Chat-Befehle: /overdrive · /barrelroll',
+              React.createElement('br'),
+              '• Tastenkürzel: Konami Code (↑↑↓↓←→←→BA)'
             ),
             React.createElement(
               'div',
-              { style: { display: 'flex', justifyContent: 'center', gap: 10 } },
-              React.createElement('button', { className: 'btn-primary', onClick: () => triggerEasterEgg('overdrive') }, '⚡ Overdrive umschalten'),
+              { style: { display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' } },
+              React.createElement('button', { className: 'btn-secondary', onClick: () => triggerEasterEgg('barrelroll') }, '🛩️ Barrel Roll'),
+              React.createElement('button', { className: 'btn-primary', onClick: () => triggerEasterEgg('overdrive') }, '⚡ Overdrive Toggle'),
               React.createElement('button', { className: 'btn-secondary', onClick: () => setShowSecretHud(false) }, 'Schließen')
             )
           )
         ),
 
-        React.createElement(ContextMenuPopup, { menuState: contextMenu, onClose: () => setContextMenu(null) }),
+        React.createElement(ContextMenuPopup, {
+          menuState: contextMenu,
+          onClose: () => setContextMenu(null)
+        }),
+
         toast && React.createElement('div', { className: 'toast-banner' }, toast)
       );
     }
 
-    createRoot(document.getElementById('root')).render(React.createElement(App));
+    const rootEl = document.getElementById('root');
+    createRoot(rootEl).render(React.createElement(App));
   </script>
 </body>
 </html>
