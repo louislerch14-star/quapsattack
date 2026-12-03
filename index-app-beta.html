@@ -89,7 +89,6 @@
       transform: rotate(360deg);
     }
 
-    /* Weihnachts-Schnee & Lichterkette */
     #xmas-snow-canvas {
       position: fixed;
       inset: 0;
@@ -146,41 +145,20 @@
       border-radius: 2px;
     }
 
-    .xmas-bulb.b-red {
-      background: #ef4444;
-      color: #ef4444;
-      animation-delay: 0s;
-    }
-
-    .xmas-bulb.b-gold {
-      background: #f5c518;
-      color: #f5c518;
-      animation-delay: 0.35s;
-    }
-
-    .xmas-bulb.b-green {
-      background: #10b981;
-      color: #10b981;
-      animation-delay: 0.7s;
-    }
-
-    .xmas-bulb.b-ice {
-      background: #38bdf8;
-      color: #38bdf8;
-      animation-delay: 1.05s;
-    }
+    .xmas-bulb.b-red { background: #ef4444; color: #ef4444; animation-delay: 0s; }
+    .xmas-bulb.b-gold { background: #f5c518; color: #f5c518; animation-delay: 0.35s; }
+    .xmas-bulb.b-green { background: #10b981; color: #10b981; animation-delay: 0.7s; }
+    .xmas-bulb.b-ice { background: #38bdf8; color: #38bdf8; animation-delay: 1.05s; }
 
     @keyframes xmasGlow {
-      0% {
-        opacity: 0.45;
-        box-shadow: 0 0 4px currentColor;
-        transform: translateY(0px);
-      }
-      100% {
-        opacity: 1;
-        box-shadow: 0 0 14px currentColor, 0 2px 18px currentColor;
-        transform: translateY(2px);
-      }
+      0% { opacity: 0.45; box-shadow: 0 0 4px currentColor; transform: translateY(0px); }
+      100% { opacity: 1; box-shadow: 0 0 14px currentColor, 0 2px 18px currentColor; transform: translateY(2px); }
+    }
+
+    @keyframes badgePop {
+      0% { transform: scale(0.4); opacity: 0.3; }
+      70% { transform: scale(1.18); }
+      100% { transform: scale(1); opacity: 1; }
     }
 
     .glass-card {
@@ -339,7 +317,7 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       flex-shrink: 0;
       position: relative;
-      z-index: 10;
+      z-index: 20;
     }
 
     .brand-badge {
@@ -396,6 +374,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       padding: 10px 13px;
       border-radius: var(--radius-btn);
       border: 1px solid transparent;
@@ -424,11 +403,17 @@
     .badge-red {
       background: var(--accent);
       color: #fff;
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
       border-radius: 999px;
-      box-shadow: 0 0 10px var(--accent-glow);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 12px var(--accent-glow);
+      animation: badgePop 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .badge-gold {
@@ -485,6 +470,20 @@
       font-size: 13px;
       max-width: 390px;
       transition: all 0.25s ease;
+    }
+
+    .notif-popover {
+      position: fixed;
+      top: 58px;
+      right: 18px;
+      width: 350px;
+      max-height: 430px;
+      z-index: 150;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
     }
 
     .grid-2 {
@@ -658,7 +657,7 @@
     }
 
     // =========================================================================
-    // 2. WEIHNACHTS-OVERLAY (Lichterkette + Schnee-Canvas)
+    // 2. WEIHNACHTS-OVERLAY
     // =========================================================================
     const XMAS_BULB_COLORS = ['b-red', 'b-gold', 'b-green', 'b-ice'];
 
@@ -806,7 +805,7 @@
     }
 
     // =========================================================================
-    // 4. DESIGN-CUSTOMIZER (+ Weihnachtsstimmung Toggle)
+    // 4. DESIGN-CUSTOMIZER
     // =========================================================================
     const DESIGN_KEY = 'quaps_design_v1';
     const ACCENT_PRESETS = [
@@ -872,7 +871,7 @@
     }
 
     // =========================================================================
-    // 5. HARDWARE MEDIA SETTINGS (Mikrofon, Kamera & Ausgang)
+    // 5. HARDWARE MEDIA SETTINGS
     // =========================================================================
     const MEDIA_PREFS_KEY = 'quaps_media_devices_v1';
 
@@ -894,7 +893,7 @@
     }
 
     // =========================================================================
-    // 6. SOUND ENGINE MIT 4 SOUNDPACKS (inkl. WEIHNACHTEN) + CLOUD SYNC
+    // 6. SOUND ENGINE
     // =========================================================================
     const SOUND_EVENTS = [
       { key: 'chat_message', label: 'Eingehende Chat-Nachricht', desc: 'Ton bei neuen DMs & Gruppennachrichten' },
@@ -1108,19 +1107,8 @@
                 note(523.25, 0.32, 0.34, 'sine', 0.8);
                 break;
               case 'pinboard_post':
-                note(587.33, 0, 0.16, 'sine', 0.9);
-                note(880, 0.11, 0.18, 'triangle', 0.85);
-                note(1174.66, 0.22, 0.3, 'sine', 0.85);
-                break;
               case 'pinboard_reply':
-                note(783.99, 0, 0.15, 'sine', 0.85);
-                note(1046.5, 0.11, 0.24, 'sine', 0.85);
-                break;
               case 'calendar_event':
-                note(659.25, 0, 0.15, 'sine', 0.95);
-                note(783.99, 0.13, 0.15, 'sine', 0.95);
-                note(1046.5, 0.26, 0.34, 'triangle', 0.9);
-                break;
               case 'upload_success':
                 note(523.25, 0, 0.14, 'sine', 0.9);
                 note(659.25, 0.1, 0.14, 'sine', 0.9);
@@ -1164,17 +1152,8 @@
                 note(392.0, 0.15, 0.34, 'sine', 0.8);
                 break;
               case 'pinboard_post':
-                note(493.88, 0, 0.18, 'sine', 0.9);
-                note(739.99, 0.11, 0.26, 'sine', 0.85);
-                break;
               case 'pinboard_reply':
-                note(659.25, 0, 0.16, 'sine', 0.85);
-                note(783.99, 0.1, 0.22, 'sine', 0.8);
-                break;
               case 'calendar_event':
-                note(587.33, 0, 0.18, 'sine', 0.9);
-                note(880, 0.12, 0.28, 'sine', 0.9);
-                break;
               case 'upload_success':
                 note(523.25, 0, 0.16, 'sine', 0.9);
                 note(659.25, 0.09, 0.16, 'sine', 0.9);
@@ -1216,17 +1195,8 @@
                 note(440, 0.11, 0.22, 'sine', 0.9);
                 break;
               case 'pinboard_post':
-                note(659.25, 0, 0.09, 'triangle', 1.0);
-                note(987.77, 0.08, 0.16, 'sine', 0.95);
-                break;
               case 'pinboard_reply':
-                note(783.99, 0, 0.08, 'triangle', 0.9);
-                note(1046.5, 0.07, 0.14, 'sine', 0.9);
-                break;
               case 'calendar_event':
-                note(987.77, 0, 0.1, 'triangle', 1.0);
-                note(1318.51, 0.1, 0.18, 'sine', 1.0);
-                break;
               case 'upload_success':
                 note(659.25, 0, 0.08, 'triangle', 1.0);
                 note(987.77, 0.07, 0.18, 'sine', 1.0);
@@ -1268,17 +1238,8 @@
                 note(392, 0.1, 0.18, 'square', 0.9);
                 break;
               case 'pinboard_post':
-                note(587, 0, 0.08, 'square', 0.95);
-                note(880, 0.08, 0.14, 'square', 0.95);
-                break;
               case 'pinboard_reply':
-                note(740, 0, 0.07, 'square', 0.9);
-                note(988, 0.07, 0.12, 'square', 0.9);
-                break;
               case 'calendar_event':
-                note(880, 0, 0.08, 'square', 0.95);
-                note(1175, 0.08, 0.14, 'square', 0.95);
-                break;
               case 'upload_success':
                 note(523, 0, 0.07, 'square', 0.95);
                 note(659, 0.07, 0.07, 'square', 0.95);
@@ -1347,15 +1308,13 @@
     }
 
     // =========================================================================
-    // 7. GEMINI API ANBINDUNG (QuapsSI) — MIT GEMINI-3.5-FLASH-LITE & FALLBACK
+    // 7. QUAPSSI KI
     // =========================================================================
     const QUAPSSI_PERSONALITY = `
 Du bist QuapsSI — der neutrale, anpassungsfähige Assistent in der QuapsAttack Suite.
-
-Grundprinzipien:
-1. Neutralität & Unparteilichkeit: Bevorzuge niemals Spieler oder irgendeine andere Gruppe, Rolle oder Partei. Behandle jede schreibende Person gleichwertig, sachlich und fair. Wenn Themen umstritten oder subjektiv sind, stelle verschiedene Sichtweisen ausgewogen dar, ohne Partei zu ergreifen.
-2. Anpassung an den Schreibenden & dessen Meinung: Passe deinen Schreibstil (locker, sachlich, kurz oder ausführlich, Deutsch oder Englisch) an die Person an, die gerade schreibt. Greife die Sichtweise und Meinung des Schreibenden respektvoll auf, denke sie konstruktiv weiter und zeige bei Bedarf auch Alternativen oder Gegenargumente auf — ohne die Meinung der Person abzuwerten oder ihr einfach unreflektiert nach dem Mund zu reden.
-3. Klarheit ohne Floskeln: Verzichte auf abgedroschene KI-Floskeln wie "Als KI-Sprachmodell...". Antworte klar, hilfreich und auf den Punkt.
+1. Neutralität & Unparteilichkeit: Bevorzuge niemals Spieler oder irgendeine andere Gruppe, Rolle oder Partei. Behandle jede schreibende Person gleichwertig, sachlich und fair.
+2. Anpassung an den Schreibenden & dessen Meinung: Passe deinen Schreibstil an die Person an, die gerade schreibt, greife ihre Sichtweise respektvoll auf und zeige bei Bedarf konstruktiv Alternativen auf.
+3. Klarheit ohne Floskeln: Verzichte auf abgedroschene KI-Floskeln.
 `;
 
     const QUAPSSI_MODELS = [
@@ -1367,9 +1326,8 @@ Grundprinzipien:
 
     async function runQuapsSI(promptText, historyRows, userId, writerProfile = null) {
       const apiKey = QUAPSSI_EMBEDDED_KEY;
-
       const writerContext = writerProfile
-        ? `\nAktuell schreibende Person: Name "${writerProfile.username || 'Nutzer'}", Rolle "${writerProfile.role || 'Mitglied'}". Behandle sie neutral und passe dich ihrem Stil und ihrer Meinung an, ohne eine Rolle zu bevorzugen.`
+        ? `\nAktuell schreibende Person: Name "${writerProfile.username || 'Nutzer'}", Rolle "${writerProfile.role || 'Mitglied'}".`
         : '';
 
       const contents = [];
@@ -1403,23 +1361,15 @@ Grundprinzipien:
         } else {
           const txt = await res.text();
           lastError = `Gemini API Fehler (${res.status}) bei ${modelName}: ${txt}`;
-          if (res.status !== 404) {
-            throw new Error(lastError);
-          }
+          if (res.status !== 404) throw new Error(lastError);
         }
       }
 
-      if (!reply) {
-        throw new Error(lastError || 'Leere Antwort von QuapsSI erhalten.');
-      }
+      if (!reply) throw new Error(lastError || 'Leere Antwort von QuapsSI erhalten.');
 
       const { data, error } = await supabase
         .from('qupas_si_messages')
-        .insert({
-          user_id: userId,
-          prompt: promptText,
-          response: reply
-        })
+        .insert({ user_id: userId, prompt: promptText, response: reply })
         .select('*')
         .single();
 
@@ -1474,7 +1424,7 @@ Grundprinzipien:
               });
             }
             soundEngine.play('upload_success');
-            onToast('Account erstellt! Falls E-Mail-Bestätigung aktiv ist, kurz Postfach prüfen.');
+            onToast('Account erstellt!');
           }
         } catch (error) {
           soundEngine.play('error_alert');
@@ -1610,52 +1560,40 @@ Grundprinzipien:
 
       const handleAvatarFileUpload = async (e) => {
         const file = e.target.files?.[0];
-        if (!file) return;
-        if (!file.type.startsWith('image/')) {
-          onToast('Bitte eine Bilddatei (.png, .jpg, .webp, .gif) auswählen.');
-          return;
-        }
+        if (!file || !file.type.startsWith('image/')) return;
         setUploadingAvatar(true);
         try {
           const ext = (file.name.split('.').pop() || 'png').replace(/[^a-zA-Z0-9]/g, '');
           const filePath = `avatars/${profile.id}_${Date.now()}.${ext}`;
-          const { error: upErr } = await supabase.storage
-            .from('vault')
-            .upload(filePath, file, { upsert: true });
-
+          const { error: upErr } = await supabase.storage.from('vault').upload(filePath, file, { upsert: true });
           if (!upErr) {
             const { data: pub } = supabase.storage.from('vault').getPublicUrl(filePath);
             if (pub?.publicUrl) {
               setAvatarUrl(pub.publicUrl);
               soundEngine.play('upload_success');
-              onToast('Profilbild hochgeladen! Jetzt noch „Speichern“ klicken.');
+              onToast('Profilbild hochgeladen!');
               setUploadingAvatar(false);
               return;
             }
           }
-
           const reader = new FileReader();
           reader.onload = () => {
             const img = new Image();
             img.onload = () => {
               const canvas = document.createElement('canvas');
-              const maxDim = 256;
-              const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+              const scale = Math.min(1, 256 / Math.max(img.width, img.height));
               canvas.width = Math.round(img.width * scale);
               canvas.height = Math.round(img.height * scale);
-              const ctx = canvas.getContext('2d');
-              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
               setAvatarUrl(canvas.toDataURL('image/webp', 0.85));
               soundEngine.play('upload_success');
-              onToast('Profilbild vorbereitet! Klicke auf „Speichern“.');
               setUploadingAvatar(false);
             };
             img.src = String(reader.result);
           };
           reader.readAsDataURL(file);
         } catch (err) {
-          soundEngine.play('error_alert');
-          onToast('Avatar-Upload Fehler: ' + err.message);
+          onToast('Avatar-Fehler: ' + err.message);
           setUploadingAvatar(false);
         }
       };
@@ -1707,7 +1645,6 @@ Grundprinzipien:
             React.createElement('h2', { style: { fontSize: 18, fontWeight: 700 } }, 'Profil & Avatar anpassen'),
             React.createElement('button', { className: 'btn-secondary', onClick: onClose }, '✕')
           ),
-
           React.createElement(
             'div',
             { className: 'nested-box', style: { padding: 14, display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 } },
@@ -1739,7 +1676,6 @@ Grundprinzipien:
               )
             )
           ),
-
           React.createElement(
             'form',
             { onSubmit: handleSave, style: { display: 'flex', flexDirection: 'column', gap: 12 } },
@@ -1770,7 +1706,7 @@ Grundprinzipien:
                 React.createElement('label', { style: { fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 } }, 'Statustext'),
                 React.createElement('input', {
                   className: 'input-field',
-                  placeholder: 'z. B. Im Einsatz oder gemütlich unterwegs',
+                  placeholder: 'z. B. Im Einsatz oder am Coden',
                   value: customStatusText,
                   onChange: (e) => setCustomStatusText(e.target.value)
                 })
@@ -1790,7 +1726,7 @@ Grundprinzipien:
             React.createElement(
               'div',
               null,
-              React.createElement('label', { style: { fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 } }, 'Persönliches Motto (Personality Quote)'),
+              React.createElement('label', { style: { fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 } }, 'Persönliches Motto'),
               React.createElement('input', {
                 className: 'input-field',
                 placeholder: 'Dein Spruch für das Profil...',
@@ -1810,7 +1746,7 @@ Grundprinzipien:
     }
 
     // =========================================================================
-    // 10. MANAGEMENT-PANEL: ROLLEN & GRUPPEN VERWALTEN
+    // 10. MANAGEMENT-PANEL
     // =========================================================================
     const PRESET_ROLES = ['Management', 'Admin', 'Moderator', 'Squad-Leader', 'VIP', 'Member'];
 
@@ -1840,10 +1776,7 @@ Grundprinzipien:
           .filter((p) => {
             if (!search.trim()) return true;
             const q = search.toLowerCase();
-            return (
-              (p.username || '').toLowerCase().includes(q) ||
-              (p.role || '').toLowerCase().includes(q)
-            );
+            return (p.username || '').toLowerCase().includes(q) || (p.role || '').toLowerCase().includes(q);
           })
           .sort((a, b) => (a.username || '').localeCompare(b.username || ''));
       }, [profilesMap, search]);
@@ -1927,7 +1860,6 @@ Grundprinzipien:
             onChange: (e) => setSearch(e.target.value)
           })
         ),
-
         React.createElement(
           'div',
           { className: 'custom-scroll', style: { flex: 1, display: 'flex', flexDirection: 'column', gap: 12 } },
@@ -1950,7 +1882,6 @@ Grundprinzipien:
               )
             )
           ),
-
           usersList.map((u) => {
             const draftRole = customRoles[u.id] !== undefined ? customRoles[u.id] : (u.role || 'Member');
             return React.createElement(
@@ -1958,14 +1889,7 @@ Grundprinzipien:
               {
                 key: u.id,
                 className: 'nested-box',
-                style: {
-                  padding: '12px 15px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 12,
-                  flexWrap: 'wrap'
-                }
+                style: { padding: '12px 15px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }
               },
               React.createElement(
                 'div',
@@ -1978,19 +1902,12 @@ Grundprinzipien:
                     'div',
                     { style: { display: 'flex', alignItems: 'center', gap: 8 } },
                     React.createElement('span', { style: { fontWeight: 700, fontSize: 14 } }, u.username || 'Unbekannt'),
-                    React.createElement(
-                      'span',
-                      { className: isManagementRole(u.role) ? 'badge-gold' : 'badge-green' },
-                      u.role || 'Member'
-                    ),
+                    React.createElement('span', { className: isManagementRole(u.role) ? 'badge-gold' : 'badge-green' }, u.role || 'Member'),
                     u.id === currentUser.id && React.createElement('span', { style: { fontSize: 11, color: 'var(--text-muted)' } }, '(Du)')
                   ),
-                  React.createElement('div', { style: { fontSize: 12, color: 'var(--text-muted)' } },
-                    u.custom_status_text || 'Kein Statustext'
-                  )
+                  React.createElement('div', { style: { fontSize: 12, color: 'var(--text-muted)' } }, u.custom_status_text || 'Kein Statustext')
                 )
               ),
-
               React.createElement(
                 'div',
                 { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
@@ -2002,9 +1919,7 @@ Grundprinzipien:
                     value: PRESET_ROLES.includes(draftRole) ? draftRole : '__custom__',
                     onChange: (e) => {
                       const v = e.target.value;
-                      if (v !== '__custom__') {
-                        setCustomRoles((prev) => ({ ...prev, [u.id]: v }));
-                      }
+                      if (v !== '__custom__') setCustomRoles((prev) => ({ ...prev, [u.id]: v }));
                     }
                   },
                   PRESET_ROLES.map((r) => React.createElement('option', { key: r, value: r }, r)),
@@ -2041,15 +1956,19 @@ Grundprinzipien:
       const [muted, setMuted] = useState(false);
       const [camOff, setCamOff] = useState(!callState?.isVideo);
       const [elapsed, setElapsed] = useState(0);
-      const [connState, setConnState] = useState('new');
+      const [connState, setConnState] = useState('bereit');
+      const [remoteVideoActive, setRemoteVideoActive] = useState(false);
 
       const localVideoRef = useRef(null);
       const remoteVideoRef = useRef(null);
       const remoteAudioRef = useRef(null);
       const pcRef = useRef(null);
       const localStreamRef = useRef(null);
+      const remoteStreamRef = useRef(null);
       const pendingIceRef = useRef([]);
       const ringIntervalRef = useRef(null);
+      const callStateRef = useRef(callState);
+      callStateRef.current = callState;
 
       useEffect(() => {
         if (!callState) return;
@@ -2077,26 +1996,42 @@ Grundprinzipien:
         return () => clearInterval(timer);
       }, [callState?.status]);
 
+      const attachLocalVideoStream = (stream, isVideo) => {
+        if (localVideoRef.current && isVideo && stream) {
+          localVideoRef.current.srcObject = stream;
+          localVideoRef.current.play?.().catch(() => {});
+        }
+      };
+
       const cleanupMedia = () => {
         clearInterval(ringIntervalRef.current);
         ringIntervalRef.current = null;
         pendingIceRef.current = [];
+        setRemoteVideoActive(false);
+
         if (localStreamRef.current) {
           localStreamRef.current.getTracks().forEach((t) => {
             try { t.stop(); } catch {}
           });
           localStreamRef.current = null;
         }
+        if (remoteStreamRef.current) {
+          remoteStreamRef.current.getTracks().forEach((t) => {
+            try { t.stop(); } catch {}
+          });
+          remoteStreamRef.current = null;
+        }
         if (pcRef.current) {
           try {
             pcRef.current.ontrack = null;
             pcRef.current.onicecandidate = null;
             pcRef.current.onconnectionstatechange = null;
+            pcRef.current.oniceconnectionstatechange = null;
             pcRef.current.close();
           } catch {}
           pcRef.current = null;
         }
-        setConnState('closed');
+        setConnState('geschlossen');
       };
 
       const flushPendingIce = async (pc) => {
@@ -2110,8 +2045,11 @@ Grundprinzipien:
         }
       };
 
-      const startPeerConnection = async (isInitiator, targetUserId, isVideo) => {
-        cleanupMedia();
+      const ensurePeerConnection = async (isInitiator, targetUserId, isVideo) => {
+        if (pcRef.current && pcRef.current.signalingState !== 'closed') {
+          return pcRef.current;
+        }
+
         const prefs = getSavedMediaPrefs();
         const audioConstraints = {
           deviceId: prefs.audioInputId ? { exact: prefs.audioInputId } : undefined,
@@ -2126,23 +2064,22 @@ Grundprinzipien:
             }
           : false;
 
-        let stream;
-        try {
-          stream = await navigator.mediaDevices.getUserMedia({
-            audio: audioConstraints,
-            video: videoConstraints
-          });
-        } catch {
-          stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo });
+        let stream = localStreamRef.current;
+        if (!stream) {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: audioConstraints,
+              video: videoConstraints
+            });
+          } catch {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo });
+          }
+          localStreamRef.current = stream;
+          setMuted(false);
+          setCamOff(!isVideo);
         }
 
-        localStreamRef.current = stream;
-        setMuted(false);
-        setCamOff(!isVideo);
-
-        if (localVideoRef.current && isVideo) {
-          localVideoRef.current.srcObject = stream;
-        }
+        setTimeout(() => attachLocalVideoStream(stream, isVideo), 40);
 
         const pc = new RTCPeerConnection({
           iceServers: [
@@ -2151,37 +2088,59 @@ Grundprinzipien:
           ]
         });
         pcRef.current = pc;
-        setConnState('connecting');
+        setConnState('verbindet');
 
-        stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+        stream.getTracks().forEach((track) => {
+          pc.addTrack(track, stream);
+        });
 
         pc.onconnectionstatechange = () => {
           setConnState(pc.connectionState);
-          if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+          if (pc.connectionState === 'connected') {
+            setCallState((prev) => (prev ? { ...prev, status: 'connected' } : null));
+          } else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
             onToast('Verbindung zum Gesprächspartner wurde unterbrochen.');
           }
         };
 
+        pc.oniceconnectionstatechange = () => {
+          if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+            setCallState((prev) => (prev ? { ...prev, status: 'connected' } : null));
+          }
+        };
+
         pc.ontrack = (event) => {
-          const remoteStream = event.streams[0];
-          if (!remoteStream) return;
-          if (remoteVideoRef.current) remoteVideoRef.current.srcObject = remoteStream;
+          const remoteStream = event.streams[0] || new MediaStream([event.track]);
+          remoteStreamRef.current = remoteStream;
+
           if (remoteAudioRef.current) {
             remoteAudioRef.current.srcObject = remoteStream;
             if (prefs.audioOutputId && typeof remoteAudioRef.current.setSinkId === 'function') {
               remoteAudioRef.current.setSinkId(prefs.audioOutputId).catch(() => {});
             }
+            remoteAudioRef.current.play?.().catch(() => {});
+          }
+
+          if (event.track.kind === 'video') {
+            setRemoteVideoActive(true);
+            setTimeout(() => {
+              if (remoteVideoRef.current) {
+                remoteVideoRef.current.srcObject = remoteStream;
+                remoteVideoRef.current.play?.().catch(() => {});
+              }
+            }, 40);
           }
         };
 
+        const activeRoomId = callStateRef.current?.roomId;
         pc.onicecandidate = (event) => {
-          if (event.candidate && signalChannel) {
+          if (event.candidate && signalChannel && activeRoomId) {
             signalChannel.send({
               type: 'broadcast',
               event: 'call-signal',
               payload: {
                 type: 'webrtc-ice',
-                roomId: callState.roomId,
+                roomId: activeRoomId,
                 fromUserId: currentUser.id,
                 targetUserId,
                 candidate: event.candidate.toJSON()
@@ -2201,7 +2160,7 @@ Grundprinzipien:
             event: 'call-signal',
             payload: {
               type: 'webrtc-offer',
-              roomId: callState.roomId,
+              roomId: activeRoomId,
               fromUserId: currentUser.id,
               targetUserId,
               sdp: offer
@@ -2216,14 +2175,15 @@ Grundprinzipien:
         if (!callState) return;
         const handler = async (e) => {
           const sig = e.detail;
-          if (!sig || sig.roomId !== callState.roomId) return;
+          const current = callStateRef.current;
+          if (!sig || !current || sig.roomId !== current.roomId) return;
           if (sig.targetUserId && sig.targetUserId !== currentUser.id) return;
 
-          if (sig.type === 'call-accept' && callState.status === 'outgoing') {
+          if (sig.type === 'call-accept' && current.status === 'outgoing') {
             soundEngine.play('call_connected');
             setCallState((prev) => (prev ? { ...prev, status: 'connected', peerUserId: sig.fromUserId } : null));
             try {
-              await startPeerConnection(true, sig.fromUserId, callState.isVideo);
+              await ensurePeerConnection(true, sig.fromUserId, current.isVideo);
             } catch (err) {
               onToast('Medienzugriff fehlgeschlagen: ' + err.message);
             }
@@ -2238,25 +2198,33 @@ Grundprinzipien:
             setCallState(null);
             onToast('Anruf wurde beendet.');
           } else if (sig.type === 'webrtc-offer') {
-            const pc = pcRef.current || (await startPeerConnection(false, sig.fromUserId, callState.isVideo));
-            await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
-            await flushPendingIce(pc);
-            const answer = await pc.createAnswer();
-            await pc.setLocalDescription(answer);
-            signalChannel?.send({
-              type: 'broadcast',
-              event: 'call-signal',
-              payload: {
-                type: 'webrtc-answer',
-                roomId: callState.roomId,
-                fromUserId: currentUser.id,
-                targetUserId: sig.fromUserId,
-                sdp: answer
-              }
-            });
+            try {
+              const pc = await ensurePeerConnection(false, sig.fromUserId, current.isVideo);
+              await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+              await flushPendingIce(pc);
+              const answer = await pc.createAnswer();
+              await pc.setLocalDescription(answer);
+              signalChannel?.send({
+                type: 'broadcast',
+                event: 'call-signal',
+                payload: {
+                  type: 'webrtc-answer',
+                  roomId: current.roomId,
+                  fromUserId: currentUser.id,
+                  targetUserId: sig.fromUserId,
+                  sdp: answer
+                }
+              });
+            } catch (err) {
+              onToast('Offer-Fehler: ' + err.message);
+            }
           } else if (sig.type === 'webrtc-answer' && pcRef.current) {
-            await pcRef.current.setRemoteDescription(new RTCSessionDescription(sig.sdp));
-            await flushPendingIce(pcRef.current);
+            try {
+              await pcRef.current.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+              await flushPendingIce(pcRef.current);
+            } catch (err) {
+              onToast('Answer-Fehler: ' + err.message);
+            }
           } else if (sig.type === 'webrtc-ice' && sig.candidate) {
             if (pcRef.current && pcRef.current.remoteDescription) {
               try {
@@ -2270,7 +2238,7 @@ Grundprinzipien:
 
         window.addEventListener('quaps-call-signal', handler);
         return () => window.removeEventListener('quaps-call-signal', handler);
-      }, [callState, currentUser?.id]);
+      }, [Boolean(callState), currentUser?.id]);
 
       useEffect(() => () => cleanupMedia(), []);
 
@@ -2278,7 +2246,7 @@ Grundprinzipien:
 
       const handleAccept = async () => {
         soundEngine.play('call_connected');
-        setCallState((prev) => ({ ...prev, status: 'connected' }));
+        setCallState((prev) => (prev ? { ...prev, status: 'connected' } : null));
         signalChannel?.send({
           type: 'broadcast',
           event: 'call-signal',
@@ -2290,7 +2258,7 @@ Grundprinzipien:
           }
         });
         try {
-          await startPeerConnection(false, callState.peerUserId, callState.isVideo);
+          await ensurePeerConnection(false, callState.peerUserId, callState.isVideo);
         } catch (err) {
           onToast('Mikrofon/Kamera-Zugriff fehlgeschlagen: ' + err.message);
         }
@@ -2319,11 +2287,33 @@ Grundprinzipien:
         setMuted(next);
       };
 
-      const toggleCam = () => {
-        if (!localStreamRef.current) return;
-        const next = !camOff;
-        localStreamRef.current.getVideoTracks().forEach((t) => (t.enabled = !next));
-        setCamOff(next);
+      const toggleCam = async () => {
+        const nextCamOff = !camOff;
+        if (!localStreamRef.current) {
+          setCamOff(nextCamOff);
+          return;
+        }
+        const videoTracks = localStreamRef.current.getVideoTracks();
+        if (videoTracks.length > 0) {
+          videoTracks.forEach((t) => (t.enabled = !nextCamOff));
+          setCamOff(nextCamOff);
+          if (!nextCamOff) {
+            setTimeout(() => attachLocalVideoStream(localStreamRef.current, true), 30);
+          }
+        } else if (!nextCamOff && pcRef.current) {
+          try {
+            const vStream = await navigator.mediaDevices.getUserMedia({ video: true });
+            const vTrack = vStream.getVideoTracks()[0];
+            if (vTrack) {
+              localStreamRef.current.addTrack(vTrack);
+              pcRef.current.addTrack(vTrack, localStreamRef.current);
+              setCamOff(false);
+              setTimeout(() => attachLocalVideoStream(localStreamRef.current, true), 30);
+            }
+          } catch (err) {
+            onToast('Kamera konnte nicht aktiviert werden: ' + err.message);
+          }
+        }
       };
 
       const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
@@ -2334,10 +2324,15 @@ Grundprinzipien:
         { className: 'modal-backdrop', style: { zIndex: 120 } },
         React.createElement(
           'div',
-          { className: 'glass-card', style: { width: '100%', maxWidth: 560, padding: 26, textAlign: 'center' } },
-          React.createElement('div', { className: 'badge-red', style: { display: 'inline-block', marginBottom: 12 } },
-            callState.isGroup ? 'GRUPPEN-CALL' : 'DIREKT-CALL',
-            callState.isVideo ? ' · VIDEO' : ' · VOICE'
+          { className: 'glass-card', style: { width: '100%', maxWidth: 580, padding: 26, textAlign: 'center' } },
+          React.createElement(
+            'div',
+            { style: { display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 12 } },
+            React.createElement('span', { className: 'badge-red' },
+              callState.isGroup ? 'GRUPPEN-CALL' : 'DIREKT-CALL',
+              callState.isVideo ? ' · VIDEO' : ' · VOICE'
+            ),
+            React.createElement('span', { className: 'badge-gold' }, connState.toUpperCase())
           ),
           React.createElement('h2', { style: { fontSize: 22, fontWeight: 800, marginBottom: 6 } },
             callState.roomName || callState.peerName || 'QuapsAttack Call'
@@ -2345,29 +2340,43 @@ Grundprinzipien:
           React.createElement('div', { style: { fontSize: 13.5, color: 'var(--text-muted)', marginBottom: 18 } },
             callState.status === 'incoming' && `${callState.peerName} ruft an...`,
             callState.status === 'outgoing' && `Rufe ${callState.peerName} an...`,
-            callState.status === 'connected' && `Verbunden (${connState}) · ${mins}:${secs}`
+            callState.status === 'connected' && `Verbunden · ${mins}:${secs}`
           ),
           React.createElement('audio', { ref: remoteAudioRef, autoPlay: true }),
-          callState.isVideo && React.createElement(
+          (callState.isVideo || remoteVideoActive || !camOff) && React.createElement(
             'div',
             { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 18 } },
-            React.createElement('video', {
-              ref: remoteVideoRef,
-              autoPlay: true,
-              playsInline: true,
-              style: { width: '100%', height: 180, borderRadius: 'var(--radius-box)', background: '#07070d', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.14)' }
-            }),
-            React.createElement('video', {
-              ref: localVideoRef,
-              autoPlay: true,
-              playsInline: true,
-              muted: true,
-              style: { width: '100%', height: 180, borderRadius: 'var(--radius-box)', background: '#07070d', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.14)' }
-            })
+            React.createElement(
+              'div',
+              { style: { position: 'relative' } },
+              React.createElement('video', {
+                ref: remoteVideoRef,
+                autoPlay: true,
+                playsInline: true,
+                style: { width: '100%', height: 185, borderRadius: 'var(--radius-box)', background: '#07070d', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.14)' }
+              }),
+              React.createElement('span', { style: { position: 'absolute', bottom: 8, left: 8, fontSize: 11, background: 'rgba(0,0,0,0.65)', padding: '2px 7px', borderRadius: 6 } },
+                callState.peerName || 'Gegenüber'
+              )
+            ),
+            React.createElement(
+              'div',
+              { style: { position: 'relative' } },
+              React.createElement('video', {
+                ref: localVideoRef,
+                autoPlay: true,
+                playsInline: true,
+                muted: true,
+                style: { width: '100%', height: 185, borderRadius: 'var(--radius-box)', background: '#07070d', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.14)', opacity: camOff ? 0.25 : 1 }
+              }),
+              React.createElement('span', { style: { position: 'absolute', bottom: 8, left: 8, fontSize: 11, background: 'rgba(0,0,0,0.65)', padding: '2px 7px', borderRadius: 6 } },
+                camOff ? 'Kamera aus' : 'Du'
+              )
+            )
           ),
           React.createElement(
             'div',
-            { style: { display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' } },
+            { style: { display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' } },
             callState.status === 'incoming' && React.createElement(
               'button',
               {
@@ -2377,15 +2386,15 @@ Grundprinzipien:
               },
               '✓ Annehmen'
             ),
-            callState.status === 'connected' && React.createElement(
+            callState.status !== 'incoming' && React.createElement(
               'button',
               { className: 'btn-secondary', onClick: toggleMute },
               muted ? '🔇 Stumm' : '🎤 Mikro an'
             ),
-            callState.status === 'connected' && callState.isVideo && React.createElement(
+            callState.status !== 'incoming' && React.createElement(
               'button',
               { className: 'btn-secondary', onClick: toggleCam },
-              camOff ? '📷 Cam aus' : '📹 Cam an'
+              camOff ? '📹 Cam an' : '📷 Cam aus'
             ),
             React.createElement('button', { className: 'btn-primary', onClick: handleRejectOrHangup },
               callState.status === 'incoming' ? '✕ Ablehnen' : '📞 Auflegen'
@@ -2396,11 +2405,11 @@ Grundprinzipien:
     }
 
     // =========================================================================
-    // 12. MODUL 1: DIRECT MESSAGES & AUTOMATISCHE MAIN-GRUPPE + RECHTSKLICK
+    // 12. MODUL 1: DIRECT MESSAGES & MAIN-GRUPPE
     // =========================================================================
     const QUICK_EMOJIS = ['🔥', '💀', '😂', '👍', '⚡', '☕', '🎄', '🚀'];
 
-    function ChatModule({ currentUser, currentProfile, profilesMap, signalChannel, setCallState, onUnreadChange, onOpenContextMenu, onEasterEgg, onToast }) {
+    function ChatModule({ currentUser, currentProfile, profilesMap, signalChannel, setCallState, onUnreadChange, onPushNotification, onOpenContextMenu, onEasterEgg, onToast }) {
       const [rooms, setRooms] = useState([]);
       const [activeRoomId, setActiveRoomId] = useState(null);
       const [messages, setMessages] = useState([]);
@@ -2434,16 +2443,10 @@ Grundprinzipien:
         if (!mainRoom) {
           const { data: created, error } = await supabase
             .from('chat_rooms')
-            .insert({
-              name: MAIN_GROUP_NAME,
-              is_group: true,
-              creator_id: currentUser.id
-            })
+            .insert({ name: MAIN_GROUP_NAME, is_group: true, creator_id: currentUser.id })
             .select('*')
             .single();
-          if (!error && created) {
-            mainRoom = created;
-          }
+          if (!error && created) mainRoom = created;
         }
 
         if (mainRoom && allProfileIds.length > 0) {
@@ -2509,11 +2512,7 @@ Grundprinzipien:
               const mIds = isMain
                 ? Array.from(new Set([...allProfileIds, ...((allMembers || []).filter((m) => m.room_id === room.id).map((m) => m.user_id))]))
                 : (allMembers || []).filter((m) => m.room_id === room.id).map((m) => m.user_id);
-              return {
-                ...room,
-                isMainGroup: isMain,
-                memberIds: mIds
-              };
+              return { ...room, isMainGroup: isMain, memberIds: mIds };
             })
             .sort((a, b) => {
               if (a.isMainGroup && !b.isMainGroup) return -1;
@@ -2526,9 +2525,7 @@ Grundprinzipien:
           const targetId = enriched.some((r) => r.id === (preferRoomId || activeRoomId))
             ? (preferRoomId || activeRoomId)
             : (mainRoomId || enriched[0]?.id || null);
-          if (targetId) {
-            setActiveRoomId(targetId);
-          }
+          if (targetId) setActiveRoomId(targetId);
         } catch (err) {
           onToast('Fehler beim Laden der Chats: ' + err.message);
         } finally {
@@ -2543,9 +2540,7 @@ Grundprinzipien:
           .select('*')
           .eq('room_id', roomId)
           .order('created_at', { ascending: true });
-        if (!error) {
-          setMessages(data || []);
-        }
+        if (!error) setMessages(data || []);
       };
 
       useEffect(() => {
@@ -2590,6 +2585,11 @@ Grundprinzipien:
                 soundEngine.play(mentioned ? 'chat_mention' : 'chat_message');
                 const senderName = profilesMap[newMsg.sender_id]?.username || 'Mitglied';
                 notifyDesktop(`QuapsAttack · ${senderName}`, newMsg.content);
+                onPushNotification?.({
+                  section: 'chat',
+                  title: `${mentioned ? '🔔 Ping von ' : '💬 '}${senderName}`,
+                  body: newMsg.content || 'Neue Nachricht'
+                });
 
                 if (newMsg.room_id !== activeRoomId) {
                   setUnreadByRoom((prev) => {
@@ -2619,9 +2619,7 @@ Grundprinzipien:
           .on(
             'postgres_changes',
             { event: 'DELETE', schema: 'public', table: 'chat_rooms' },
-            () => {
-              loadRooms();
-            }
+            () => loadRooms()
           )
           .on('broadcast', { event: 'typing' }, ({ payload }) => {
             if (payload?.roomId === activeRoomId && payload?.userId !== currentUser.id) {
@@ -2673,21 +2671,15 @@ Grundprinzipien:
           }
           const { data: room, error: rErr } = await supabase
             .from('chat_rooms')
-            .insert({
-              name: cleanName,
-              is_group: isGroupMode,
-              creator_id: currentUser.id
-            })
+            .insert({ name: cleanName, is_group: isGroupMode, creator_id: currentUser.id })
             .select('*')
             .single();
           if (rErr) throw rErr;
 
           const uniqueMembers = Array.from(new Set([currentUser.id, ...selectedMemberIds]));
-          const memberInserts = uniqueMembers.map((uid) => ({
-            room_id: room.id,
-            user_id: uid
-          }));
-          const { error: mErr } = await supabase.from('chat_room_members').insert(memberInserts);
+          const { error: mErr } = await supabase
+            .from('chat_room_members')
+            .insert(uniqueMembers.map((uid) => ({ room_id: room.id, user_id: uid })));
           if (mErr) throw mErr;
 
           soundEngine.play('upload_success');
@@ -2703,14 +2695,8 @@ Grundprinzipien:
       };
 
       const handleDeleteRoom = async (room) => {
-        if (room.isMainGroup) {
-          onToast('Die Main-Gruppe ist geschützt und kann nicht gelöscht werden.');
-          return;
-        }
-        if (!(canManage || room.creator_id === currentUser.id)) {
-          onToast('Keine Berechtigung zum Löschen dieses Raums.');
-          return;
-        }
+        if (room.isMainGroup) return onToast('Die Main-Gruppe ist geschützt.');
+        if (!(canManage || room.creator_id === currentUser.id)) return onToast('Keine Berechtigung.');
         try {
           await supabase.from('chat_messages').delete().eq('room_id', room.id);
           await supabase.from('chat_room_members').delete().eq('room_id', room.id);
@@ -2742,14 +2728,8 @@ Grundprinzipien:
         const text = msgInput.trim();
         setMsgInput('');
 
-        if (text.toLowerCase() === '/barrelroll') {
-          onEasterEgg('barrelroll');
-          return;
-        }
-        if (text.toLowerCase() === '/overdrive') {
-          onEasterEgg('overdrive');
-          return;
-        }
+        if (text.toLowerCase() === '/barrelroll') return onEasterEgg('barrelroll');
+        if (text.toLowerCase() === '/overdrive') return onEasterEgg('overdrive');
 
         if (editingMsg) {
           const targetId = editingMsg.id;
@@ -2763,8 +2743,6 @@ Grundprinzipien:
               prev.map((m) => (m.id === targetId ? { ...m, content: text, edited_at: new Date().toISOString() } : m))
             );
             onToast('Nachricht bearbeitet.');
-          } else {
-            onToast('Bearbeiten fehlgeschlagen: ' + error.message);
           }
           return;
         }
@@ -2789,8 +2767,6 @@ Grundprinzipien:
         if (!error) {
           setMessages((prev) => prev.filter((m) => m.id !== msgId));
           onToast('Nachricht gelöscht.');
-        } else {
-          onToast('Löschen fehlgeschlagen: ' + error.message);
         }
       };
 
@@ -2800,8 +2776,6 @@ Grundprinzipien:
         if (!error) {
           setMessages((prev) => prev.map((m) => (m.id === msg.id ? { ...m, is_pinned: nextPinned } : m)));
           onToast(nextPinned ? 'Nachricht angepinnt!' : 'Pin gelöst.');
-        } else {
-          onToast('Pin-Fehler: ' + error.message);
         }
       };
 
@@ -2894,12 +2868,7 @@ Grundprinzipien:
               ]
             : [])
         ];
-        onOpenContextMenu({
-          x: e.clientX,
-          y: e.clientY,
-          title: profilesMap[msg.sender_id]?.username || 'Nachricht',
-          items
-        });
+        onOpenContextMenu({ x: e.clientX, y: e.clientY, title: profilesMap[msg.sender_id]?.username || 'Nachricht', items });
       };
 
       const handleRoomContextMenu = (e, room) => {
@@ -2925,11 +2894,7 @@ Grundprinzipien:
           }
         ];
         if (canModRoom && room.is_group && !room.isMainGroup) {
-          items.push({
-            icon: '✏️',
-            label: 'Gruppe umbenennen',
-            onClick: () => handleRenameRoom(room)
-          });
+          items.push({ icon: '✏️', label: 'Gruppe umbenennen', onClick: () => handleRenameRoom(room) });
         }
         if (canModRoom && !room.isMainGroup) {
           items.push({ separator: true });
@@ -2940,12 +2905,7 @@ Grundprinzipien:
             onClick: () => handleDeleteRoom(room)
           });
         }
-        onOpenContextMenu({
-          x: e.clientX,
-          y: e.clientY,
-          title: getRoomTitle(room),
-          items
-        });
+        onOpenContextMenu({ x: e.clientX, y: e.clientY, title: getRoomTitle(room), items });
       };
 
       const messagesById = useMemo(() => {
@@ -2984,7 +2944,7 @@ Grundprinzipien:
             loadingRooms
               ? React.createElement('div', { style: { fontSize: 12.5, color: 'var(--text-muted)', padding: 8 } }, 'Lade Räume...')
               : rooms.length === 0
-              ? React.createElement('div', { style: { fontSize: 12.5, color: 'var(--text-muted)', padding: 8 } }, 'Noch keine Chats. Klick auf „+ Neu“!')
+              ? React.createElement('div', { style: { fontSize: 12.5, color: 'var(--text-muted)', padding: 8 } }, 'Noch keine Chats.')
               : rooms.map((room) => {
                   const isSel = room.id === activeRoomId;
                   const unread = unreadByRoom[room.id] || 0;
@@ -3005,16 +2965,8 @@ Grundprinzipien:
                         gap: 9,
                         cursor: 'pointer',
                         color: '#fff',
-                        borderColor: isSel
-                          ? 'var(--accent)'
-                          : room.isMainGroup
-                          ? 'rgba(245, 197, 24, 0.35)'
-                          : undefined,
-                        background: isSel
-                          ? 'color-mix(in srgb, var(--accent) 16%, transparent)'
-                          : room.isMainGroup
-                          ? 'rgba(245, 197, 24, 0.06)'
-                          : undefined
+                        borderColor: isSel ? 'var(--accent)' : room.isMainGroup ? 'rgba(245, 197, 24, 0.35)' : undefined,
+                        background: isSel ? 'color-mix(in srgb, var(--accent) 16%, transparent)' : room.isMainGroup ? 'rgba(245, 197, 24, 0.06)' : undefined
                       }
                     },
                     React.createElement(
@@ -3045,9 +2997,7 @@ Grundprinzipien:
                           getRoomTitle(room)
                         ),
                         React.createElement('div', { style: { fontSize: 11, color: room.isMainGroup ? '#f5c518' : 'var(--text-muted)' } },
-                          room.isMainGroup
-                            ? `Alle Aktiven (${(room.memberIds || []).length})`
-                            : (peerProfile?.custom_status_text || `${(room.memberIds || []).length} Mitglieder`)
+                          room.isMainGroup ? `Alle Aktiven (${(room.memberIds || []).length})` : (peerProfile?.custom_status_text || `${(room.memberIds || []).length} Mitglieder`)
                         )
                       )
                     ),
@@ -3090,10 +3040,7 @@ Grundprinzipien:
                       activeRoom.isMainGroup && React.createElement('span', { className: 'badge-gold' }, 'AUTO-SYNC MAIN')
                     ),
                     React.createElement('div', { style: { fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 } },
-                      'Mitglieder: ' +
-                        (activeRoom.memberIds || [])
-                          .map((id) => profilesMap[id]?.username || 'User')
-                          .join(', ')
+                      'Mitglieder: ' + (activeRoom.memberIds || []).map((id) => profilesMap[id]?.username || 'User').join(', ')
                     )
                   ),
                   React.createElement(
@@ -3149,25 +3096,15 @@ Grundprinzipien:
                           className: 'nested-box',
                           style: {
                             padding: '10px 13px',
-                            borderColor: m.is_pinned
-                              ? 'rgba(245, 197, 24, 0.5)'
-                              : isMine
-                              ? 'color-mix(in srgb, var(--accent) 45%, transparent)'
-                              : undefined
+                            borderColor: m.is_pinned ? 'rgba(245, 197, 24, 0.5)' : isMine ? 'color-mix(in srgb, var(--accent) 45%, transparent)' : undefined
                           }
                         },
-                        repliedMsg && React.createElement(
-                          'div',
-                          { className: 'reply-quote-bar' },
-                          '↩️ ' + (repliedMsg.content || '').slice(0, 75)
-                        ),
+                        repliedMsg && React.createElement('div', { className: 'reply-quote-bar' }, '↩️ ' + (repliedMsg.content || '').slice(0, 75)),
                         React.createElement(
                           'div',
                           { style: { display: 'flex', alignItems: 'center', gap: 7, marginBottom: 4, flexWrap: 'wrap' } },
                           m.is_pinned && React.createElement('span', null, '📌'),
-                          React.createElement('span', { style: { fontWeight: 700, fontSize: 12.5, color: isMine ? '#fca5a5' : '#f5c518' } },
-                            author.username || 'Mitglied'
-                          ),
+                          React.createElement('span', { style: { fontWeight: 700, fontSize: 12.5, color: isMine ? '#fca5a5' : '#f5c518' } }, author.username || 'Mitglied'),
                           author.role && React.createElement('span', { className: isManagementRole(author.role) ? 'badge-gold' : 'badge-green' }, author.role),
                           React.createElement('span', { style: { fontSize: 10.5, color: 'var(--text-muted)' } }, formatTime(m.created_at)),
                           m.edited_at && React.createElement('span', { style: { fontSize: 10, color: 'rgba(255,255,255,0.45)', fontStyle: 'italic' } }, '(bearbeitet)'),
@@ -3210,49 +3147,28 @@ Grundprinzipien:
                         fontSize: 12
                       }
                     },
-                    React.createElement(
-                      'span',
-                      null,
-                      editingMsg
-                        ? `✏️ Bearbeiten: ${(editingMsg.content || '').slice(0, 65)}`
-                        : `↩️ Antwort an: ${(replyToMsg.content || '').slice(0, 65)}`
-                    ),
-                    React.createElement(
-                      'button',
-                      {
-                        type: 'button',
-                        className: 'btn-secondary',
-                        style: { padding: '2px 7px', fontSize: 11 },
-                        onClick: () => {
-                          setReplyToMsg(null);
-                          setEditingMsg(null);
-                          setMsgInput('');
-                        }
-                      },
-                      '✕'
-                    )
+                    React.createElement('span', null, editingMsg ? `✏️ Bearbeiten: ${(editingMsg.content || '').slice(0, 65)}` : `↩️ Antwort an: ${(replyToMsg.content || '').slice(0, 65)}`),
+                    React.createElement('button', {
+                      type: 'button',
+                      className: 'btn-secondary',
+                      style: { padding: '2px 7px', fontSize: 11 },
+                      onClick: () => {
+                        setReplyToMsg(null);
+                        setEditingMsg(null);
+                        setMsgInput('');
+                      }
+                    }, '✕')
                   ),
                   React.createElement(
                     'div',
                     { style: { display: 'flex', gap: 6, alignItems: 'center' } },
                     QUICK_EMOJIS.map((em) =>
-                      React.createElement(
-                        'button',
-                        {
-                          key: em,
-                          type: 'button',
-                          onClick: () => setMsgInput((prev) => prev + em),
-                          style: {
-                            background: 'rgba(255,255,255,0.05)',
-                            border: '1px solid rgba(255,255,255,0.1)',
-                            borderRadius: 8,
-                            padding: '2px 7px',
-                            cursor: 'pointer',
-                            fontSize: 13
-                          }
-                        },
-                        em
-                      )
+                      React.createElement('button', {
+                        key: em,
+                        type: 'button',
+                        onClick: () => setMsgInput((prev) => prev + em),
+                        style: { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, padding: '2px 7px', cursor: 'pointer', fontSize: 13 }
+                      }, em)
                     ),
                     React.createElement('span', { style: { fontSize: 11, color: 'rgba(255,255,255,0.4)', marginLeft: 'auto' } },
                       'Rechtsklick für Optionen · /overdrive · /barrelroll'
@@ -3264,9 +3180,7 @@ Grundprinzipien:
                     React.createElement('input', {
                       ref: inputRef,
                       className: 'input-field',
-                      placeholder: editingMsg
-                        ? 'Nachricht bearbeiten...'
-                        : `Nachricht an ${getRoomTitle(activeRoom)} schreiben...`,
+                      placeholder: editingMsg ? 'Nachricht bearbeiten...' : `Nachricht an ${getRoomTitle(activeRoom)} schreiben...`,
                       value: msgInput,
                       onChange: (e) => handleTypingInput(e.target.value)
                     }),
@@ -3289,11 +3203,7 @@ Grundprinzipien:
               React.createElement(
                 'label',
                 { style: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' } },
-                React.createElement('input', {
-                  type: 'checkbox',
-                  checked: isGroupMode,
-                  onChange: (e) => setIsGroupMode(e.target.checked)
-                }),
+                React.createElement('input', { type: 'checkbox', checked: isGroupMode, onChange: (e) => setIsGroupMode(e.target.checked) }),
                 'Als Gruppenraum anlegen'
               ),
               isGroupMode && React.createElement('input', {
@@ -3321,9 +3231,7 @@ Grundprinzipien:
                       checked,
                       onChange: () => {
                         if (isGroupMode) {
-                          setSelectedMemberIds((prev) =>
-                            prev.includes(p.id) ? prev.filter((id) => id !== p.id) : [...prev, p.id]
-                          );
+                          setSelectedMemberIds((prev) => (prev.includes(p.id) ? prev.filter((id) => id !== p.id) : [...prev, p.id]));
                         } else {
                           setSelectedMemberIds([p.id]);
                         }
@@ -3362,10 +3270,7 @@ Grundprinzipien:
 
       const loadEvents = async () => {
         setLoading(true);
-        const { data, error } = await supabase
-          .from('calendar_events')
-          .select('*')
-          .order('event_date', { ascending: true });
+        const { data, error } = await supabase.from('calendar_events').select('*').order('event_date', { ascending: true });
         if (!error) setEvents(data || []);
         setLoading(false);
       };
@@ -3374,21 +3279,12 @@ Grundprinzipien:
         loadEvents();
         const ch = supabase
           .channel('quaps-calendar-rt')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'calendar_events' }, (payload) => {
-            loadEvents();
-            if (payload.eventType === 'INSERT' && payload.new?.creator_id !== currentUser.id) {
-              soundEngine.play('calendar_event');
-              onToast('Neuer Kalender-Termin: ' + (payload.new?.title || 'Event'));
-            }
-          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'calendar_events' }, () => loadEvents())
           .subscribe();
         return () => supabase.removeChannel(ch);
       }, []);
 
-      const normalizeDay = (ev) => {
-        if (ev.event_day) return String(ev.event_day).slice(0, 10);
-        return String(ev.event_date || '').slice(0, 10);
-      };
+      const normalizeDay = (ev) => (ev.event_day ? String(ev.event_day).slice(0, 10) : String(ev.event_date || '').slice(0, 10));
 
       const handleCreateEvent = async (e) => {
         e.preventDefault();
@@ -3431,17 +3327,14 @@ Grundprinzipien:
 
       const dayEvents = events.filter((ev) => normalizeDay(ev) === selectedDayStr);
       const todayIso = new Date().toISOString().slice(0, 10);
-
       const year = cursorDate.getFullYear();
       const month = cursorDate.getMonth();
-      const firstDay = new Date(year, month, 1);
-      const startOffset = (firstDay.getDay() + 6) % 7;
+      const startOffset = (new Date(year, month, 1).getDay() + 6) % 7;
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const monthCells = [];
       for (let i = 0; i < startOffset; i++) monthCells.push(null);
       for (let d = 1; d <= daysInMonth; d++) {
-        const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        monthCells.push({ day: d, iso });
+        monthCells.push({ day: d, iso: `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}` });
       }
 
       return React.createElement(
@@ -3456,36 +3349,25 @@ Grundprinzipien:
             React.createElement(
               'div',
               { style: { display: 'flex', alignItems: 'center', gap: 8 } },
-              React.createElement('button', {
-                className: 'btn-secondary',
-                onClick: () => setCursorDate(new Date(year, month - 1, 1))
-              }, '‹'),
+              React.createElement('button', { className: 'btn-secondary', onClick: () => setCursorDate(new Date(year, month - 1, 1)) }, '‹'),
               React.createElement('h2', { style: { fontSize: 17, fontWeight: 700, minWidth: 165, textAlign: 'center' } },
                 cursorDate.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
               ),
-              React.createElement('button', {
-                className: 'btn-secondary',
-                onClick: () => setCursorDate(new Date(year, month + 1, 1))
-              }, '›'),
+              React.createElement('button', { className: 'btn-secondary', onClick: () => setCursorDate(new Date(year, month + 1, 1)) }, '›'),
               React.createElement('button', { className: 'btn-secondary', onClick: jumpToday }, 'Heute')
             ),
             React.createElement(
               'div',
               { style: { display: 'flex', gap: 6 } },
               ['month', 'week', 'list'].map((m) =>
-                React.createElement(
-                  'button',
-                  {
-                    key: m,
-                    className: `pill-tab ${viewMode === m ? 'active' : ''}`,
-                    onClick: () => setViewMode(m)
-                  },
-                  m === 'month' ? 'Monat' : m === 'week' ? 'Woche' : 'Liste'
-                )
+                React.createElement('button', {
+                  key: m,
+                  className: `pill-tab ${viewMode === m ? 'active' : ''}`,
+                  onClick: () => setViewMode(m)
+                }, m === 'month' ? 'Monat' : m === 'week' ? 'Woche' : 'Liste')
               )
             )
           ),
-
           React.createElement(
             'div',
             { className: 'custom-scroll', style: { flex: 1 } },
@@ -3493,11 +3375,7 @@ Grundprinzipien:
               'div',
               { style: { display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6 } },
               ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((wd) =>
-                React.createElement(
-                  'div',
-                  { key: wd, style: { textAlign: 'center', fontSize: 11.5, fontWeight: 700, color: 'var(--text-muted)', paddingBottom: 4 } },
-                  wd
-                )
+                React.createElement('div', { key: wd, style: { textAlign: 'center', fontSize: 11.5, fontWeight: 700, color: 'var(--text-muted)', paddingBottom: 4 } }, wd)
               ),
               monthCells.map((cell, idx) => {
                 if (!cell) return React.createElement('div', { key: 'empty-' + idx });
@@ -3530,27 +3408,14 @@ Grundprinzipien:
                     isToday && React.createElement('span', { style: { width: 7, height: 7, borderRadius: '50%', background: '#10b981' } })
                   ),
                   dayEvs.slice(0, 2).map((ev) =>
-                    React.createElement(
-                      'div',
-                      {
-                        key: ev.id,
-                        style: {
-                          marginTop: 4,
-                          fontSize: 10.5,
-                          color: '#f5c518',
-                          fontWeight: 600,
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis'
-                        }
-                      },
-                      '• ' + ev.title
-                    )
+                    React.createElement('div', {
+                      key: ev.id,
+                      style: { marginTop: 4, fontSize: 10.5, color: '#f5c518', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }
+                    }, '• ' + ev.title)
                   )
                 );
               })
             ),
-
             viewMode === 'week' && React.createElement(
               'div',
               { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
@@ -3571,7 +3436,6 @@ Grundprinzipien:
                 );
               })
             ),
-
             viewMode === 'list' && React.createElement(
               'div',
               { style: { display: 'flex', flexDirection: 'column', gap: 8 } },
@@ -3604,36 +3468,16 @@ Grundprinzipien:
             React.createElement(
               'form',
               { onSubmit: handleCreateEvent, style: { display: 'flex', flexDirection: 'column', gap: 10 } },
-              React.createElement('input', {
-                className: 'input-field',
-                placeholder: 'Titel (z. B. Squad Briefing / Event)',
-                value: title,
-                onChange: (e) => setTitle(e.target.value),
-                required: true
-              }),
-              React.createElement('input', {
-                className: 'input-field',
-                type: 'date',
-                value: eventDate,
-                onChange: (e) => setEventDate(e.target.value),
-                required: true
-              }),
-              React.createElement('textarea', {
-                className: 'textarea-field',
-                placeholder: 'Beschreibung / Details...',
-                value: description,
-                onChange: (e) => setDescription(e.target.value)
-              }),
+              React.createElement('input', { className: 'input-field', placeholder: 'Titel', value: title, onChange: (e) => setTitle(e.target.value), required: true }),
+              React.createElement('input', { className: 'input-field', type: 'date', value: eventDate, onChange: (e) => setEventDate(e.target.value), required: true }),
+              React.createElement('textarea', { className: 'textarea-field', placeholder: 'Beschreibung / Details...', value: description, onChange: (e) => setDescription(e.target.value) }),
               React.createElement('button', { type: 'submit', className: 'btn-primary' }, '+ Termin speichern')
             )
           ),
-
           React.createElement(
             'div',
             { className: 'glass-card custom-scroll', style: { flex: 1, padding: 18, minHeight: 0 } },
-            React.createElement('h3', { style: { fontSize: 15, fontWeight: 700, marginBottom: 10 } },
-              'Tagesansicht · ' + selectedDayStr
-            ),
+            React.createElement('h3', { style: { fontSize: 15, fontWeight: 700, marginBottom: 10 } }, 'Tagesansicht · ' + selectedDayStr),
             dayEvents.length === 0
               ? React.createElement('div', { style: { fontSize: 12.5, color: 'var(--text-muted)' } }, 'Für diesen Tag sind keine Termine eingetragen.')
               : React.createElement(
@@ -3649,9 +3493,7 @@ Grundprinzipien:
                       React.createElement('button', { className: 'btn-danger', onClick: () => handleDeleteEvent(ev.id) }, '✕')
                     ),
                     ev.description && React.createElement('p', { style: { fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 6 } }, ev.description),
-                    React.createElement('div', { style: { fontSize: 11, color: '#f5c518' } },
-                      'Erstellt von ' + (profilesMap[ev.creator_id]?.username || 'Mitglied')
-                    )
+                    React.createElement('div', { style: { fontSize: 11, color: '#f5c518' } }, 'Erstellt von ' + (profilesMap[ev.creator_id]?.username || 'Mitglied'))
                   ))
                 )
           )
@@ -3660,7 +3502,7 @@ Grundprinzipien:
     }
 
     // =========================================================================
-    // 14. MODUL 3: MEDIATHEK & ORDNERSTRUKTUR
+    // 14. MODUL 3: MEDIATHEK & TRESOR
     // =========================================================================
     function VaultModule({ currentUser, profilesMap, onToast }) {
       const [items, setItems] = useState([]);
@@ -3675,10 +3517,7 @@ Grundprinzipien:
       const [uploading, setUploading] = useState(false);
 
       const loadItems = async () => {
-        const { data, error } = await supabase
-          .from('vault_items')
-          .select('*')
-          .order('created_at', { ascending: false });
+        const { data, error } = await supabase.from('vault_items').select('*').order('created_at', { ascending: false });
         if (!error) setItems(data || []);
       };
 
@@ -3699,9 +3538,7 @@ Grundprinzipien:
           if (typeFilter !== 'ALL' && kind !== typeFilter) return false;
           if (searchVault.trim()) {
             const q = searchVault.toLowerCase();
-            const matchTitle = (it.title || '').toLowerCase().includes(q);
-            const matchText = (it.text_content || '').toLowerCase().includes(q);
-            if (!matchTitle && !matchText) return false;
+            if (!(it.title || '').toLowerCase().includes(q) && !(it.text_content || '').toLowerCase().includes(q)) return false;
           }
           return true;
         });
@@ -3719,10 +3556,7 @@ Grundprinzipien:
           text_content: null,
           uploader_id: currentUser.id
         });
-        if (error) {
-          soundEngine.play('error_alert');
-          onToast('Ordnerfehler: ' + error.message);
-        } else {
+        if (!error) {
           soundEngine.play('upload_success');
           setNewFolderName('');
           onToast('Ordner angelegt!');
@@ -3741,10 +3575,7 @@ Grundprinzipien:
           media_url: null,
           uploader_id: currentUser.id
         });
-        if (error) {
-          soundEngine.play('error_alert');
-          onToast('Notizfehler: ' + error.message);
-        } else {
+        if (!error) {
           soundEngine.play('upload_success');
           setNoteTitle('');
           setNoteText('');
@@ -3835,16 +3666,10 @@ Grundprinzipien:
                 'label',
                 { className: 'btn-primary', style: { cursor: uploading ? 'wait' : 'pointer' } },
                 uploading ? 'Lade hoch...' : '+ Datei / Bild',
-                React.createElement('input', {
-                  type: 'file',
-                  style: { display: 'none' },
-                  disabled: uploading,
-                  onChange: handleFileUpload
-                })
+                React.createElement('input', { type: 'file', style: { display: 'none' }, disabled: uploading, onChange: handleFileUpload })
               )
             )
           ),
-
           React.createElement(
             'div',
             { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 } },
@@ -3868,19 +3693,14 @@ Grundprinzipien:
                 { id: 'media', label: 'Medien' },
                 { id: 'text', label: 'Notizen' }
               ].map((t) =>
-                React.createElement(
-                  'button',
-                  {
-                    key: t.id,
-                    className: `pill-tab ${typeFilter === t.id ? 'active' : ''}`,
-                    onClick: () => setTypeFilter(t.id)
-                  },
-                  t.label
-                )
+                React.createElement('button', {
+                  key: t.id,
+                  className: `pill-tab ${typeFilter === t.id ? 'active' : ''}`,
+                  onClick: () => setTypeFilter(t.id)
+                }, t.label)
               )
             )
           ),
-
           React.createElement(
             'div',
             { className: 'custom-scroll grid-2', style: { flex: 1, alignContent: 'start' } },
@@ -3891,22 +3711,10 @@ Grundprinzipien:
                   return React.createElement(
                     'div',
                     { key: it.id, className: 'nested-box', style: { padding: 12, display: 'flex', flexDirection: 'column', gap: 8 } },
-                    type === 'folder' && React.createElement(
-                      'button',
-                      {
-                        onClick: () => openFolder(it),
-                        style: {
-                          background: 'none',
-                          border: 'none',
-                          color: '#f5c518',
-                          fontWeight: 700,
-                          fontSize: 14,
-                          textAlign: 'left',
-                          cursor: 'pointer'
-                        }
-                      },
-                      '📁 ' + (it.folder_name || it.title)
-                    ),
+                    type === 'folder' && React.createElement('button', {
+                      onClick: () => openFolder(it),
+                      style: { background: 'none', border: 'none', color: '#f5c518', fontWeight: 700, fontSize: 14, textAlign: 'left', cursor: 'pointer' }
+                    }, '📁 ' + (it.folder_name || it.title)),
                     type === 'media' && React.createElement(
                       React.Fragment,
                       null,
@@ -3917,11 +3725,7 @@ Grundprinzipien:
                         style: { width: '100%', height: 124, objectFit: 'cover', borderRadius: 'var(--radius-btn)', cursor: 'zoom-in' }
                       }),
                       React.createElement('div', { style: { fontWeight: 600, fontSize: 13, wordBreak: 'break-word' } }, '📎 ' + it.title),
-                      it.media_url && React.createElement(
-                        'a',
-                        { href: it.media_url, target: '_blank', rel: 'noreferrer', style: { fontSize: 11.5, color: '#60a5fa' } },
-                        'Datei öffnen ↗'
-                      )
+                      it.media_url && React.createElement('a', { href: it.media_url, target: '_blank', rel: 'noreferrer', style: { fontSize: 11.5, color: '#60a5fa' } }, 'Datei öffnen ↗')
                     ),
                     type === 'text' && React.createElement(
                       React.Fragment,
@@ -3930,45 +3734,22 @@ Grundprinzipien:
                         'div',
                         { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
                         React.createElement('div', { style: { fontWeight: 700, fontSize: 13.5, color: '#f5c518' } }, '📝 ' + it.title),
-                        React.createElement(
-                          'button',
-                          {
-                            className: 'btn-secondary',
-                            style: { padding: '3px 7px', fontSize: 11 },
-                            onClick: () => {
-                              navigator.clipboard?.writeText(it.text_content || '');
-                              onToast('Notiztext kopiert!');
-                            }
-                          },
-                          'Kopieren'
-                        )
-                      ),
-                      React.createElement(
-                        'div',
-                        {
-                          style: {
-                            fontSize: 12.5,
-                            color: 'rgba(255,255,255,0.85)',
-                            background: 'rgba(0,0,0,0.25)',
-                            padding: 8,
-                            borderRadius: 8,
-                            whiteSpace: 'pre-wrap'
+                        React.createElement('button', {
+                          className: 'btn-secondary',
+                          style: { padding: '3px 7px', fontSize: 11 },
+                          onClick: () => {
+                            navigator.clipboard?.writeText(it.text_content || '');
+                            onToast('Notiztext kopiert!');
                           }
-                        },
-                        it.text_content
-                      )
+                        }, 'Kopieren')
+                      ),
+                      React.createElement('div', { style: { fontSize: 12.5, color: 'rgba(255,255,255,0.85)', background: 'rgba(0,0,0,0.25)', padding: 8, borderRadius: 8, whiteSpace: 'pre-wrap' } }, it.text_content)
                     ),
                     React.createElement(
                       'div',
                       { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: 6 } },
-                      React.createElement('span', { style: { fontSize: 11, color: 'var(--text-muted)' } },
-                        profilesMap[it.uploader_id]?.username || 'Mitglied'
-                      ),
-                      it.uploader_id === currentUser.id && React.createElement(
-                        'button',
-                        { className: 'btn-danger', onClick: () => handleDeleteItem(it) },
-                        'Löschen'
-                      )
+                      React.createElement('span', { style: { fontSize: 11, color: 'var(--text-muted)' } }, profilesMap[it.uploader_id]?.username || 'Mitglied'),
+                      it.uploader_id === currentUser.id && React.createElement('button', { className: 'btn-danger', onClick: () => handleDeleteItem(it) }, 'Löschen')
                     )
                   );
                 })
@@ -3985,16 +3766,10 @@ Grundprinzipien:
             React.createElement(
               'form',
               { onSubmit: handleCreateFolder, style: { display: 'flex', gap: 8 } },
-              React.createElement('input', {
-                className: 'input-field',
-                placeholder: 'Ordnername (z. B. Blueprints / Screenshots)',
-                value: newFolderName,
-                onChange: (e) => setNewFolderName(e.target.value)
-              }),
+              React.createElement('input', { className: 'input-field', placeholder: 'Ordnername', value: newFolderName, onChange: (e) => setNewFolderName(e.target.value) }),
               React.createElement('button', { type: 'submit', className: 'btn-secondary' }, '+ Ordner')
             )
           ),
-
           React.createElement(
             'div',
             { className: 'glass-card', style: { padding: 18, flex: 1, display: 'flex', flexDirection: 'column' } },
@@ -4002,21 +3777,8 @@ Grundprinzipien:
             React.createElement(
               'form',
               { onSubmit: handleCreateTextNote, style: { display: 'flex', flexDirection: 'column', gap: 10, flex: 1 } },
-              React.createElement('input', {
-                className: 'input-field',
-                placeholder: 'Notiz-Titel',
-                value: noteTitle,
-                onChange: (e) => setNoteTitle(e.target.value),
-                required: true
-              }),
-              React.createElement('textarea', {
-                className: 'textarea-field',
-                style: { flex: 1 },
-                placeholder: 'Text, Koordinaten, Code-Notizen oder Briefing schreiben...',
-                value: noteText,
-                onChange: (e) => setNoteText(e.target.value),
-                required: true
-              }),
+              React.createElement('input', { className: 'input-field', placeholder: 'Notiz-Titel', value: noteTitle, onChange: (e) => setNoteTitle(e.target.value), required: true }),
+              React.createElement('textarea', { className: 'textarea-field', style: { flex: 1 }, placeholder: 'Text oder Notizen schreiben...', value: noteText, onChange: (e) => setNoteText(e.target.value), required: true }),
               React.createElement('button', { type: 'submit', className: 'btn-primary' }, 'Notiz speichern')
             )
           )
@@ -4028,11 +3790,7 @@ Grundprinzipien:
           React.createElement(
             'div',
             { className: 'glass-card', style: { maxWidth: '86vw', maxHeight: '88vh', padding: 16, textAlign: 'center' }, onClick: (e) => e.stopPropagation() },
-            React.createElement('img', {
-              src: lightboxImg.media_url,
-              alt: lightboxImg.title,
-              style: { maxWidth: '80vw', maxHeight: '72vh', borderRadius: 'var(--radius-box)', objectFit: 'contain' }
-            }),
+            React.createElement('img', { src: lightboxImg.media_url, alt: lightboxImg.title, style: { maxWidth: '80vw', maxHeight: '72vh', borderRadius: 'var(--radius-box)', objectFit: 'contain' } }),
             React.createElement(
               'div',
               { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 } },
@@ -4076,11 +3834,7 @@ Grundprinzipien:
       };
 
       const loadReplies = async (postId) => {
-        const { data } = await supabase
-          .from('pinboard_replies')
-          .select('*')
-          .eq('post_id', postId)
-          .order('created_at', { ascending: true });
+        const { data } = await supabase.from('pinboard_replies').select('*').eq('post_id', postId).order('created_at', { ascending: true });
         setReplies(data || []);
       };
 
@@ -4088,20 +3842,12 @@ Grundprinzipien:
         loadPosts();
         const ch = supabase
           .channel('quaps-pinboard-rt')
-          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pinboard_posts' }, (p) => {
-            loadPosts();
-            if (p.new?.author_id !== currentUser.id) {
-              soundEngine.play('pinboard_post');
-              onToast('Neuer Pinnwand-Beitrag!');
-            }
-          })
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pinboard_posts' }, () => loadPosts())
           .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pinboard_posts' }, () => loadPosts())
           .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'pinboard_posts' }, () => loadPosts())
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pinboard_replies' }, (p) => {
             if (p.new?.post_id === openThreadId) loadReplies(openThreadId);
-            if (p.new?.author_id !== currentUser.id) {
-              soundEngine.play('pinboard_reply');
-            }
+            if (p.new?.author_id !== currentUser.id) soundEngine.play('pinboard_reply');
           })
           .subscribe();
         return () => supabase.removeChannel(ch);
@@ -4136,18 +3882,9 @@ Grundprinzipien:
         if (editingPostId) {
           const { error } = await supabase
             .from('pinboard_posts')
-            .update({
-              title: title.trim() || null,
-              content: content.trim(),
-              category,
-              status,
-              coordinates: coordinates.trim() || null
-            })
+            .update({ title: title.trim() || null, content: content.trim(), category, status, coordinates: coordinates.trim() || null })
             .eq('id', editingPostId);
-          if (error) {
-            soundEngine.play('error_alert');
-            onToast('Update-Fehler: ' + error.message);
-          } else {
+          if (!error) {
             soundEngine.play('upload_success');
             resetForm();
             onToast('Beitrag aktualisiert!');
@@ -4167,10 +3904,7 @@ Grundprinzipien:
           reactions: {},
           reply_count: 0
         });
-        if (error) {
-          soundEngine.play('error_alert');
-          onToast('Post-Fehler: ' + error.message);
-        } else {
+        if (!error) {
           soundEngine.play('pinboard_post');
           resetForm();
           onToast('Beitrag gepostet!');
@@ -4194,11 +3928,8 @@ Grundprinzipien:
       const toggleReaction = async (post, emoji) => {
         const current = { ...(post.reactions || {}) };
         const users = new Set(current[emoji] || []);
-        if (users.has(currentUser.id)) {
-          users.delete(currentUser.id);
-        } else {
-          users.add(currentUser.id);
-        }
+        if (users.has(currentUser.id)) users.delete(currentUser.id);
+        else users.add(currentUser.id);
         current[emoji] = Array.from(users);
         await supabase.from('pinboard_posts').update({ reactions: current }).eq('id', post.id);
         loadPosts();
@@ -4212,13 +3943,7 @@ Grundprinzipien:
         const items = [
           { icon: '💬', label: 'Antworten öffnen', onClick: () => setOpenThreadId(post.id) },
           { icon: '📌', label: post.pinned ? 'Pin lösen' : 'Anpinnen', onClick: () => togglePin(post) },
-          ...(canMod
-            ? [{
-                icon: '✏️',
-                label: 'Beitrag bearbeiten',
-                onClick: () => startEditPost(post)
-              }]
-            : []),
+          ...(canMod ? [{ icon: '✏️', label: 'Beitrag bearbeiten', onClick: () => startEditPost(post) }] : []),
           {
             icon: '📋',
             label: 'Inhalt kopieren',
@@ -4230,21 +3955,11 @@ Grundprinzipien:
           ...(canMod
             ? [
                 { separator: true },
-                {
-                  icon: '🗑️',
-                  label: isMine ? 'Beitrag löschen' : 'Löschen (Management)',
-                  danger: true,
-                  onClick: () => deletePost(post.id)
-                }
+                { icon: '🗑️', label: isMine ? 'Beitrag löschen' : 'Löschen (Management)', danger: true, onClick: () => deletePost(post.id) }
               ]
             : [])
         ];
-        onOpenContextMenu({
-          x: e.clientX,
-          y: e.clientY,
-          title: post.title || 'Pinnwand-Post',
-          items
-        });
+        onOpenContextMenu({ x: e.clientX, y: e.clientY, title: post.title || 'Pinnwand-Post', items });
       };
 
       const handleAddReply = async (e) => {
@@ -4257,10 +3972,7 @@ Grundprinzipien:
           content: replyText.trim()
         });
         if (!error) {
-          await supabase
-            .from('pinboard_posts')
-            .update({ reply_count: (post?.reply_count || 0) + 1 })
-            .eq('id', openThreadId);
+          await supabase.from('pinboard_posts').update({ reply_count: (post?.reply_count || 0) + 1 }).eq('id', openThreadId);
           setReplyText('');
           loadReplies(openThreadId);
           loadPosts();
@@ -4272,11 +3984,7 @@ Grundprinzipien:
         if (filterStatus !== 'ALL' && p.status !== filterStatus) return false;
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase();
-          const hit =
-            (p.title || '').toLowerCase().includes(q) ||
-            (p.content || '').toLowerCase().includes(q) ||
-            (p.coordinates || '').toLowerCase().includes(q);
-          if (!hit) return false;
+          if (!(p.title || '').toLowerCase().includes(q) && !(p.content || '').toLowerCase().includes(q)) return false;
         }
         return true;
       });
@@ -4294,13 +4002,7 @@ Grundprinzipien:
             React.createElement(
               'div',
               { style: { display: 'flex', gap: 7, flexWrap: 'wrap' } },
-              React.createElement('input', {
-                className: 'input-field',
-                style: { width: 155, padding: '6px 10px', fontSize: 12 },
-                placeholder: 'Suche...',
-                value: searchQuery,
-                onChange: (e) => setSearchQuery(e.target.value)
-              }),
+              React.createElement('input', { className: 'input-field', style: { width: 155, padding: '6px 10px', fontSize: 12 }, placeholder: 'Suche...', value: searchQuery, onChange: (e) => setSearchQuery(e.target.value) }),
               React.createElement(
                 'select',
                 { className: 'select-field', style: { width: 'auto', padding: '6px 10px' }, value: filterCategory, onChange: (e) => setFilterCategory(e.target.value) },
@@ -4320,7 +4022,6 @@ Grundprinzipien:
               )
             )
           ),
-
           React.createElement(
             'div',
             { className: 'custom-scroll', style: { flex: 1, display: 'flex', flexDirection: 'column', gap: 10 } },
@@ -4329,15 +4030,7 @@ Grundprinzipien:
               const isMine = p.author_id === currentUser.id;
               return React.createElement(
                 'div',
-                {
-                  key: p.id,
-                  onContextMenu: (e) => handlePostContextMenu(e, p),
-                  className: 'nested-box',
-                  style: {
-                    padding: 14,
-                    borderColor: p.pinned ? 'rgba(245, 197, 24, 0.45)' : undefined
-                  }
-                },
+                { key: p.id, onContextMenu: (e) => handlePostContextMenu(e, p), className: 'nested-box', style: { padding: 14, borderColor: p.pinned ? 'rgba(245, 197, 24, 0.45)' : undefined } },
                 React.createElement(
                   'div',
                   { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6, flexWrap: 'wrap' } },
@@ -4360,11 +4053,7 @@ Grundprinzipien:
                 ),
                 p.title && React.createElement('h4', { style: { fontSize: 14.5, fontWeight: 700, marginBottom: 4 } }, p.title),
                 React.createElement('p', { style: { fontSize: 13, lineHeight: 1.5, marginBottom: 8, whiteSpace: 'pre-wrap' } }, p.content),
-                p.coordinates && React.createElement(
-                  'div',
-                  { style: { fontSize: 11.5, color: '#f5c518', marginBottom: 8 } },
-                  '📍 Koordinaten: ' + p.coordinates
-                ),
+                p.coordinates && React.createElement('div', { style: { fontSize: 11.5, color: '#f5c518', marginBottom: 8 } }, '📍 Koordinaten: ' + p.coordinates),
                 React.createElement(
                   'div',
                   { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 } },
@@ -4374,34 +4063,26 @@ Grundprinzipien:
                     REACTION_EMOJIS.map((em) => {
                       const list = (p.reactions && p.reactions[em]) || [];
                       const active = list.includes(currentUser.id);
-                      return React.createElement(
-                        'button',
-                        {
-                          key: em,
-                          onClick: () => toggleReaction(p, em),
-                          style: {
-                            padding: '3px 8px',
-                            borderRadius: 8,
-                            border: active ? '1px solid var(--accent)' : '1px solid rgba(255,255,255,0.12)',
-                            background: active ? 'color-mix(in srgb, var(--accent) 22%, transparent)' : 'rgba(255,255,255,0.05)',
-                            color: '#fff',
-                            fontSize: 12,
-                            cursor: 'pointer'
-                          }
-                        },
-                        `${em} ${list.length || ''}`
-                      );
+                      return React.createElement('button', {
+                        key: em,
+                        onClick: () => toggleReaction(p, em),
+                        style: {
+                          padding: '3px 8px',
+                          borderRadius: 8,
+                          border: active ? '1px solid var(--accent)' : '1px solid rgba(255,255,255,0.12)',
+                          background: active ? 'color-mix(in srgb, var(--accent) 22%, transparent)' : 'rgba(255,255,255,0.05)',
+                          color: '#fff',
+                          fontSize: 12,
+                          cursor: 'pointer'
+                        }
+                      }, `${em} ${list.length || ''}`);
                     })
                   ),
-                  React.createElement(
-                    'button',
-                    {
-                      className: 'btn-secondary',
-                      style: { padding: '5px 10px', fontSize: 12 },
-                      onClick: () => setOpenThreadId(p.id)
-                    },
-                    `💬 Antworten (${p.reply_count || 0})`
-                  )
+                  React.createElement('button', {
+                    className: 'btn-secondary',
+                    style: { padding: '5px 10px', fontSize: 12 },
+                    onClick: () => setOpenThreadId(p.id)
+                  }, `💬 Antworten (${p.reply_count || 0})`)
                 )
               );
             })
@@ -4417,64 +4098,37 @@ Grundprinzipien:
             React.createElement(
               'div',
               { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 } },
-              React.createElement('h3', { style: { fontSize: 15, fontWeight: 700 } },
-                editingPostId ? 'Beitrag bearbeiten' : 'Neuen Pinnwand-Beitrag erstellen'
-              ),
+              React.createElement('h3', { style: { fontSize: 15, fontWeight: 700 } }, editingPostId ? 'Beitrag bearbeiten' : 'Neuen Pinnwand-Beitrag erstellen'),
               editingPostId && React.createElement('button', { type: 'button', className: 'btn-secondary', style: { padding: '4px 8px', fontSize: 11 }, onClick: resetForm }, 'Abbrechen')
             ),
             React.createElement(
               'form',
               { onSubmit: handleSubmitPost, style: { display: 'flex', flexDirection: 'column', gap: 9 } },
-              React.createElement('input', {
-                className: 'input-field',
-                placeholder: 'Titel (optional)',
-                value: title,
-                onChange: (e) => setTitle(e.target.value)
-              }),
+              React.createElement('input', { className: 'input-field', placeholder: 'Titel (optional)', value: title, onChange: (e) => setTitle(e.target.value) }),
               React.createElement(
                 'div',
                 { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 } },
-                React.createElement(
-                  'select',
-                  { className: 'select-field', value: category, onChange: (e) => setCategory(e.target.value) },
+                React.createElement('select', { className: 'select-field', value: category, onChange: (e) => setCategory(e.target.value) },
                   React.createElement('option', { value: 'Allgemein' }, 'Allgemein'),
                   React.createElement('option', { value: 'Einsatz' }, 'Einsatz'),
                   React.createElement('option', { value: 'Technik' }, 'Technik'),
                   React.createElement('option', { value: 'Event' }, 'Event')
                 ),
-                React.createElement(
-                  'select',
-                  { className: 'select-field', value: status, onChange: (e) => setStatus(e.target.value) },
+                React.createElement('select', { className: 'select-field', value: status, onChange: (e) => setStatus(e.target.value) },
                   React.createElement('option', { value: 'Aktiv' }, 'Aktiv'),
                   React.createElement('option', { value: 'Wichtig' }, 'Wichtig'),
                   React.createElement('option', { value: 'Erledigt' }, 'Erledigt')
                 )
               ),
-              React.createElement('input', {
-                className: 'input-field',
-                placeholder: 'Koordinaten (optional, z. B. X: 120 Z: -450)',
-                value: coordinates,
-                onChange: (e) => setCoordinates(e.target.value)
-              }),
-              React.createElement('textarea', {
-                className: 'textarea-field',
-                placeholder: 'Was gibt es zu berichten?',
-                value: content,
-                onChange: (e) => setContent(e.target.value),
-                required: true
-              }),
-              React.createElement('button', { type: 'submit', className: 'btn-primary' },
-                editingPostId ? 'Änderungen speichern' : 'Anheften & Posten'
-              )
+              React.createElement('input', { className: 'input-field', placeholder: 'Koordinaten (optional)', value: coordinates, onChange: (e) => setCoordinates(e.target.value) }),
+              React.createElement('textarea', { className: 'textarea-field', placeholder: 'Was gibt es zu berichten?', value: content, onChange: (e) => setContent(e.target.value), required: true }),
+              React.createElement('button', { type: 'submit', className: 'btn-primary' }, editingPostId ? 'Änderungen speichern' : 'Anheften & Posten')
             )
           ),
-
           React.createElement(
             'div',
             { className: 'glass-card', style: { padding: 18, flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 } },
-            React.createElement('h3', { style: { fontSize: 15, fontWeight: 700, marginBottom: 10 } },
-              openThreadId ? 'Thread-Antworten' : 'Wähle einen Beitrag für Antworten'
-            ),
+            React.createElement('h3', { style: { fontSize: 15, fontWeight: 700, marginBottom: 10 } }, openThreadId ? 'Thread-Antworten' : 'Wähle einen Beitrag für Antworten'),
             openThreadId
               ? React.createElement(
                   React.Fragment,
@@ -4496,12 +4150,7 @@ Grundprinzipien:
                   React.createElement(
                     'form',
                     { onSubmit: handleAddReply, style: { display: 'flex', gap: 8 } },
-                    React.createElement('input', {
-                      className: 'input-field',
-                      placeholder: 'Antwort schreiben...',
-                      value: replyText,
-                      onChange: (e) => setReplyText(e.target.value)
-                    }),
+                    React.createElement('input', { className: 'input-field', placeholder: 'Antwort schreiben...', value: replyText, onChange: (e) => setReplyText(e.target.value) }),
                     React.createElement('button', { type: 'submit', className: 'btn-primary' }, 'Antworten')
                   )
                 )
@@ -4512,7 +4161,7 @@ Grundprinzipien:
     }
 
     // =========================================================================
-    // 16. MODUL 5: QUAPSSI KI-TERMINAL
+    // 16. MODUL 5: QUAPSSI KI
     // =========================================================================
     const QUAPSSI_QUICK_PROMPTS = [
       'Erstelle ein kurzes Event-Briefing für heute Abend',
@@ -4527,11 +4176,7 @@ Grundprinzipien:
       const bottomRef = useRef(null);
 
       const loadHistory = async () => {
-        const { data, error } = await supabase
-          .from('qupas_si_messages')
-          .select('*')
-          .eq('user_id', currentUser.id)
-          .order('created_at', { ascending: true });
+        const { data, error } = await supabase.from('qupas_si_messages').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: true });
         if (!error) setMessages(data || []);
       };
 
@@ -4574,66 +4219,43 @@ Grundprinzipien:
               React.createElement('span', { className: 'gold-gradient-text' }, 'SI'),
               ' · Neutraler Assistent'
             ),
-            React.createElement('div', { style: { fontSize: 12, color: 'var(--text-muted)' } },
-              'Unparteiisch · Passt sich deinem Stil & deiner Meinung an'
-            )
+            React.createElement('div', { style: { fontSize: 12, color: 'var(--text-muted)' } }, 'Unparteiisch · Passt sich deinem Stil & deiner Meinung an')
           ),
           React.createElement('span', { className: 'badge-green' }, '● KEY VERBUNDEN')
         ),
-
         React.createElement(
           'div',
           { style: { display: 'flex', gap: 7, flexWrap: 'wrap' } },
           QUAPSSI_QUICK_PROMPTS.map((qp) =>
-            React.createElement(
-              'button',
-              {
-                key: qp,
-                type: 'button',
-                className: 'pill-tab',
-                disabled: sending,
-                onClick: () => sendPromptText(qp)
-              },
-              '⚡ ' + qp
-            )
+            React.createElement('button', { key: qp, type: 'button', className: 'pill-tab', disabled: sending, onClick: () => sendPromptText(qp) }, '⚡ ' + qp)
           )
         ),
-
         React.createElement(
           'div',
           { className: 'custom-scroll', style: { flex: 1, display: 'flex', flexDirection: 'column', gap: 12, paddingRight: 4 } },
           messages.length === 0 && React.createElement(
             'div',
             { className: 'nested-box', style: { padding: 16, color: 'var(--text-muted)', fontSize: 13 } },
-            'QuapsSI ist bereit. Schreib einfach los – ich gehe auf deinen Stil und deine Sichtweise ein, ohne Partei zu ergreifen.'
+            'QuapsSI ist bereit. Schreib einfach los!'
           ),
           messages.map((m) => React.createElement(
             React.Fragment,
             { key: m.id },
             React.createElement(
               'div',
-              {
-                className: 'nested-box',
-                style: { alignSelf: 'flex-end', maxWidth: '78%', padding: '10px 14px', borderColor: 'color-mix(in srgb, var(--accent) 45%, transparent)' }
-              },
+              { className: 'nested-box', style: { alignSelf: 'flex-end', maxWidth: '78%', padding: '10px 14px', borderColor: 'color-mix(in srgb, var(--accent) 45%, transparent)' } },
               React.createElement('div', { style: { fontSize: 11, color: '#fca5a5', fontWeight: 700, marginBottom: 3 } }, 'DU'),
               React.createElement('div', { style: { fontSize: 13.5, whiteSpace: 'pre-wrap' } }, m.prompt)
             ),
             React.createElement(
               'div',
-              {
-                className: 'nested-box',
-                style: { alignSelf: 'flex-start', maxWidth: '82%', padding: '12px 15px', borderColor: 'rgba(245,197,24,0.28)' }
-              },
-              React.createElement('div', { style: { fontSize: 11, color: '#f5c518', fontWeight: 800, marginBottom: 4 } },
-                'QUAPSSI · ' + formatTime(m.created_at)
-              ),
+              { className: 'nested-box', style: { alignSelf: 'flex-start', maxWidth: '82%', padding: '12px 15px', borderColor: 'rgba(245,197,24,0.28)' } },
+              React.createElement('div', { style: { fontSize: 11, color: '#f5c518', fontWeight: 800, marginBottom: 4 } }, 'QUAPSSI · ' + formatTime(m.created_at)),
               React.createElement('div', { style: { fontSize: 13.5, lineHeight: 1.55, whiteSpace: 'pre-wrap' } }, m.response)
             )
           )),
           React.createElement('div', { ref: bottomRef })
         ),
-
         React.createElement(
           'form',
           {
@@ -4643,39 +4265,28 @@ Grundprinzipien:
             },
             style: { display: 'flex', gap: 10, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,0.08)' }
           },
-          React.createElement('input', {
-            className: 'input-field',
-            placeholder: 'Nachricht oder Meinung an QuapsSI schreiben...',
-            value: prompt,
-            onChange: (e) => setPrompt(e.target.value),
-            disabled: sending
-          }),
-          React.createElement('button', { type: 'submit', className: 'btn-primary', disabled: sending },
-            sending ? 'Denkt...' : 'Senden'
-          )
+          React.createElement('input', { className: 'input-field', placeholder: 'Nachricht oder Meinung an QuapsSI schreiben...', value: prompt, onChange: (e) => setPrompt(e.target.value), disabled: sending }),
+          React.createElement('button', { type: 'submit', className: 'btn-primary', disabled: sending }, sending ? 'Denkt...' : 'Senden')
         )
       );
     }
 
     // =========================================================================
-    // 17. MODUL 6: AUDIO, VIDEO, SOUNDPACKS (inkl. WEIHNACHTEN) & DESIGN
+    // 17. MODUL 6: DESIGN, SOUNDPACKS & MEDIA
     // =========================================================================
     function SettingsStudioModule({ currentUserId, design, onChangeDesign, onToast }) {
       const [subTab, setSubTab] = useState('design');
       const [soundSettings, setSoundSettings] = useState(() => soundEngine.load());
-
       const [mediaPrefs, setMediaPrefs] = useState(() => getSavedMediaPrefs());
       const [audioInputs, setAudioInputs] = useState([]);
       const [videoInputs, setVideoInputs] = useState([]);
       const [audioOutputs, setAudioOutputs] = useState([]);
-
       const [micTesting, setMicTesting] = useState(false);
       const [micLevel, setMicLevel] = useState(0);
       const [echoRecording, setEchoRecording] = useState(false);
       const micStreamRef = useRef(null);
       const micRafRef = useRef(null);
       const micAudioCtxRef = useRef(null);
-
       const [camTesting, setCamTesting] = useState(false);
       const camVideoRef = useRef(null);
       const camStreamRef = useRef(null);
@@ -4732,7 +4343,6 @@ Grundprinzipien:
           });
           micStreamRef.current = stream;
           await refreshDevices();
-
           const AC = window.AudioContext || window.webkitAudioContext;
           const ctx = new AC();
           micAudioCtxRef.current = ctx;
@@ -4740,59 +4350,40 @@ Grundprinzipien:
           const analyser = ctx.createAnalyser();
           analyser.fftSize = 256;
           src.connect(analyser);
-
           const dataArr = new Uint8Array(analyser.frequencyBinCount);
           setMicTesting(true);
-
           const tick = () => {
             analyser.getByteFrequencyData(dataArr);
             let sum = 0;
             for (let i = 0; i < dataArr.length; i++) sum += dataArr[i];
-            const avg = sum / dataArr.length;
-            setMicLevel(Math.min(100, Math.round((avg / 128) * 100)));
+            setMicLevel(Math.min(100, Math.round(((sum / dataArr.length) / 128) * 100)));
             micRafRef.current = requestAnimationFrame(tick);
           };
           tick();
         } catch (err) {
-          soundEngine.play('error_alert');
-          onToast('Mikrofon konnte nicht gestartet werden: ' + err.message);
+          onToast('Mikrofon-Test fehlgeschlagen: ' + err.message);
         }
       };
 
       const runEchoCheck = async () => {
         if (echoRecording) return;
         setEchoRecording(true);
-        onToast('🎙️ Sprich jetzt 4 Sekunden in dein Mikrofon...');
+        onToast('🎙️ Sprich jetzt 4 Sekunden...');
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            audio: {
-              deviceId: mediaPrefs.audioInputId ? { exact: mediaPrefs.audioInputId } : undefined,
-              echoCancellation: mediaPrefs.echoCancellation !== false,
-              noiseSuppression: mediaPrefs.noiseSuppression !== false
-            }
-          });
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
           const recorder = new MediaRecorder(stream);
           const chunks = [];
-          recorder.ondataavailable = (e) => {
-            if (e.data.size > 0) chunks.push(e.data);
-          };
+          recorder.ondataavailable = (e) => e.data.size > 0 && chunks.push(e.data);
           recorder.onstop = () => {
             stream.getTracks().forEach((t) => t.stop());
-            const blob = new Blob(chunks, { type: 'audio/webm' });
-            const url = URL.createObjectURL(blob);
+            const url = URL.createObjectURL(new Blob(chunks, { type: 'audio/webm' }));
             const audio = new Audio(url);
-            if (mediaPrefs.audioOutputId && typeof audio.setSinkId === 'function') {
-              audio.setSinkId(mediaPrefs.audioOutputId).catch(() => {});
-            }
             audio.onended = () => URL.revokeObjectURL(url);
             audio.play().catch(() => {});
             setEchoRecording(false);
-            onToast('🔊 Spiele deine Testaufnahme ab!');
           };
           recorder.start();
-          setTimeout(() => {
-            if (recorder.state !== 'inactive') recorder.stop();
-          }, 4000);
+          setTimeout(() => recorder.state !== 'inactive' && recorder.stop(), 4000);
         } catch (err) {
           setEchoRecording(false);
           onToast('Echo-Test fehlgeschlagen: ' + err.message);
@@ -4804,9 +4395,7 @@ Grundprinzipien:
           camStreamRef.current.getTracks().forEach((t) => t.stop());
           camStreamRef.current = null;
         }
-        if (camVideoRef.current) {
-          camVideoRef.current.srcObject = null;
-        }
+        if (camVideoRef.current) camVideoRef.current.srcObject = null;
         setCamTesting(false);
       };
 
@@ -4814,23 +4403,16 @@ Grundprinzipien:
         stopCamTest();
         try {
           const stream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              deviceId: mediaPrefs.videoInputId ? { exact: mediaPrefs.videoInputId } : undefined,
-              width: { ideal: 1280 },
-              height: { ideal: 720 }
-            }
+            video: { deviceId: mediaPrefs.videoInputId ? { exact: mediaPrefs.videoInputId } : undefined }
           });
           camStreamRef.current = stream;
           await refreshDevices();
           setCamTesting(true);
           setTimeout(() => {
-            if (camVideoRef.current) {
-              camVideoRef.current.srcObject = stream;
-            }
+            if (camVideoRef.current) camVideoRef.current.srcObject = stream;
           }, 30);
         } catch (err) {
-          soundEngine.play('error_alert');
-          onToast('Kamera konnte nicht gestartet werden: ' + err.message);
+          onToast('Kamera-Test fehlgeschlagen: ' + err.message);
         }
       };
 
@@ -4838,11 +4420,8 @@ Grundprinzipien:
         if (!file) return;
         const reader = new FileReader();
         reader.onload = () => {
-          soundEngine.setCustomSound(key, {
-            fileName: file.name,
-            dataUrl: String(reader.result)
-          });
-          onToast(`Custom Sound für „${key}“ hinterlegt (${file.name}).`);
+          soundEngine.setCustomSound(key, { fileName: file.name, dataUrl: String(reader.result) });
+          onToast(`Custom Sound für „${key}“ hinterlegt.`);
         };
         reader.readAsDataURL(file);
       };
@@ -4852,19 +4431,10 @@ Grundprinzipien:
         if (nextXmas) {
           soundEngine.setPack('christmas');
           soundEngine.play('easter_egg', true);
-          onChangeDesign({
-            ...design,
-            christmasMode: true,
-            accentHex: '#ef4444',
-            accentHover: '#dc2626',
-            accentGlow: 'rgba(239, 68, 68, 0.45)'
-          });
-          onToast('🎄 Weihnachtsstimmung & Soundpack „Weihnachten“ aktiviert!');
+          onChangeDesign({ ...design, christmasMode: true, accentHex: '#ef4444', accentHover: '#dc2626', accentGlow: 'rgba(239, 68, 68, 0.45)' });
+          onToast('🎄 Weihnachtsstimmung aktiviert!');
         } else {
-          onChangeDesign({
-            ...design,
-            christmasMode: false
-          });
+          onChangeDesign({ ...design, christmasMode: false });
           onToast('Weihnachtsstimmung deaktiviert.');
         }
       };
@@ -4879,28 +4449,14 @@ Grundprinzipien:
             'div',
             null,
             React.createElement('h2', { style: { fontSize: 17, fontWeight: 800 } }, 'Design, Soundpacks & Media-Studio'),
-            React.createElement('div', { style: { fontSize: 12, color: 'var(--text-muted)' } },
-              'Weihnachtsstimmung & Soundpack Weihnachten, Design anpassen sowie Mikrofon & Kamera testen'
-            )
+            React.createElement('div', { style: { fontSize: 12, color: 'var(--text-muted)' } }, 'Design, Soundpacks, Mikrofon & Kamera')
           ),
           React.createElement(
             'div',
             { style: { display: 'flex', gap: 7, flexWrap: 'wrap' } },
-            React.createElement(
-              'button',
-              { className: `pill-tab ${subTab === 'design' ? 'active' : ''}`, onClick: () => setSubTab('design') },
-              '🎨 Design & Weihnachten'
-            ),
-            React.createElement(
-              'button',
-              { className: `pill-tab ${subTab === 'sounds' ? 'active' : ''}`, onClick: () => setSubTab('sounds') },
-              '🔊 Soundpacks'
-            ),
-            React.createElement(
-              'button',
-              { className: `pill-tab ${subTab === 'devices' ? 'active' : ''}`, onClick: () => setSubTab('devices') },
-              '🎙️ Mikrofon & Kamera'
-            )
+            React.createElement('button', { className: `pill-tab ${subTab === 'design' ? 'active' : ''}`, onClick: () => setSubTab('design') }, '🎨 Design & Weihnachten'),
+            React.createElement('button', { className: `pill-tab ${subTab === 'sounds' ? 'active' : ''}`, onClick: () => setSubTab('sounds') }, '🔊 Soundpacks'),
+            React.createElement('button', { className: `pill-tab ${subTab === 'devices' ? 'active' : ''}`, onClick: () => setSubTab('devices') }, '🎙️ Mikrofon & Kamera')
           )
         ),
 
@@ -4912,39 +4468,19 @@ Grundprinzipien:
             { className: 'nested-box', style: { padding: 16, display: 'flex', flexDirection: 'column', gap: 14 } },
             React.createElement(
               'div',
-              {
-                className: 'nested-box',
-                style: {
-                  padding: 12,
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: 10,
-                  borderColor: design.christmasMode ? 'rgba(16, 185, 129, 0.55)' : 'rgba(245, 197, 24, 0.35)',
-                  background: design.christmasMode ? 'rgba(16, 185, 129, 0.1)' : 'rgba(245, 197, 24, 0.06)'
-                }
-              },
+              { className: 'nested-box', style: { padding: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 } },
               React.createElement(
                 'div',
                 null,
                 React.createElement('div', { style: { fontWeight: 800, fontSize: 13.5, color: '#f5c518' } }, '🎄 Weihnachtsstimmung'),
-                React.createElement('div', { style: { fontSize: 11.5, color: 'var(--text-muted)' } },
-                  'Lichterkette, Schneefall & Soundpack „Weihnachten“'
-                )
+                React.createElement('div', { style: { fontSize: 11.5, color: 'var(--text-muted)' } }, 'Lichterkette, Schnee & Weihnachts-Sounds')
               ),
-              React.createElement(
-                'button',
-                {
-                  type: 'button',
-                  className: design.christmasMode ? 'btn-primary' : 'btn-secondary',
-                  style: design.christmasMode ? { background: '#10b981', boxShadow: '0 4px 16px rgba(16,185,129,0.4)' } : {},
-                  onClick: toggleChristmasMood
-                },
-                design.christmasMode ? '✓ Aktiv' : 'Anmachen'
-              )
+              React.createElement('button', {
+                type: 'button',
+                className: design.christmasMode ? 'btn-primary' : 'btn-secondary',
+                onClick: toggleChristmasMood
+              }, design.christmasMode ? '✓ Aktiv' : 'Anmachen')
             ),
-
-            React.createElement('h3', { style: { fontSize: 15, fontWeight: 700 } }, 'Akzentfarbe & Stimmung'),
             React.createElement(
               'div',
               null,
@@ -4956,31 +4492,11 @@ Grundprinzipien:
                   React.createElement('button', {
                     key: p.hex,
                     type: 'button',
-                    title: p.name,
                     className: `swatch-btn ${design.accentHex === p.hex ? 'active' : ''}`,
                     style: { background: p.hex },
-                    onClick: () =>
-                      onChangeDesign({
-                        ...design,
-                        accentHex: p.hex,
-                        accentHover: p.hover,
-                        accentGlow: p.glow
-                      })
+                    onClick: () => onChangeDesign({ ...design, accentHex: p.hex, accentHover: p.hover, accentGlow: p.glow })
                   })
-                ),
-                React.createElement('input', {
-                  type: 'color',
-                  value: design.accentHex,
-                  onChange: (e) =>
-                    onChangeDesign({
-                      ...design,
-                      accentHex: e.target.value,
-                      accentHover: e.target.value,
-                      accentGlow: 'color-mix(in srgb, ' + e.target.value + ' 45%, transparent)'
-                    }),
-                  title: 'Beliebige Farbe wählen',
-                  style: { width: 34, height: 32, border: 'none', background: 'transparent', cursor: 'pointer' }
-                })
+                )
               )
             ),
             React.createElement(
@@ -4995,46 +4511,16 @@ Grundprinzipien:
                   { id: 'cozy', label: '☕ Cozy Warm' },
                   { id: 'cyber', label: '⚡ Cyber Deep' }
                 ].map((m) =>
-                  React.createElement(
-                    'button',
-                    {
-                      key: m.id,
-                      type: 'button',
-                      className: `pill-tab ${!design.christmasMode && design.bgMood === m.id ? 'active' : ''}`,
-                      onClick: () => onChangeDesign({ ...design, christmasMode: false, bgMood: m.id })
-                    },
-                    m.label
-                  )
-                )
-              )
-            ),
-            React.createElement(
-              'div',
-              null,
-              React.createElement('div', { style: { fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 } }, 'Kanten & Eckenstil'),
-              React.createElement(
-                'div',
-                { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
-                [
-                  { id: 'sharp', label: 'Sharp Tech' },
-                  { id: 'modern', label: 'Modern Glass' },
-                  { id: 'soft', label: 'Soft Cozy' }
-                ].map((r) =>
-                  React.createElement(
-                    'button',
-                    {
-                      key: r.id,
-                      type: 'button',
-                      className: `pill-tab ${design.radiusStyle === r.id ? 'active' : ''}`,
-                      onClick: () => onChangeDesign({ ...design, radiusStyle: r.id })
-                    },
-                    r.label
-                  )
+                  React.createElement('button', {
+                    key: m.id,
+                    type: 'button',
+                    className: `pill-tab ${!design.christmasMode && design.bgMood === m.id ? 'active' : ''}`,
+                    onClick: () => onChangeDesign({ ...design, christmasMode: false, bgMood: m.id })
+                  }, m.label)
                 )
               )
             )
           ),
-
           React.createElement(
             'div',
             { className: 'nested-box', style: { padding: 16, display: 'flex', flexDirection: 'column', gap: 14 } },
@@ -5042,56 +4528,20 @@ Grundprinzipien:
             React.createElement(
               'div',
               null,
-              React.createElement(
-                'div',
-                { style: { display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 } },
-                React.createElement('span', null, 'Karten-Deckkraft (Glass Opacity)'),
+              React.createElement('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 } },
+                React.createElement('span', null, 'Karten-Deckkraft'),
                 React.createElement('span', null, `${Math.round(design.glassOpacity * 100)}%`)
               ),
-              React.createElement('input', {
-                type: 'range',
-                min: 0.45,
-                max: 0.98,
-                step: 0.01,
-                style: { width: '100%' },
-                value: design.glassOpacity,
-                onChange: (e) => onChangeDesign({ ...design, glassOpacity: parseFloat(e.target.value) })
-              })
+              React.createElement('input', { type: 'range', min: 0.45, max: 0.98, step: 0.01, style: { width: '100%' }, value: design.glassOpacity, onChange: (e) => onChangeDesign({ ...design, glassOpacity: parseFloat(e.target.value) }) })
             ),
             React.createElement(
               'div',
               null,
-              React.createElement(
-                'div',
-                { style: { display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 } },
+              React.createElement('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 } },
                 React.createElement('span', null, 'Schriftgröße'),
                 React.createElement('span', null, `${Math.round(design.fontScale * 100)}%`)
               ),
-              React.createElement('input', {
-                type: 'range',
-                min: 0.88,
-                max: 1.18,
-                step: 0.02,
-                style: { width: '100%' },
-                value: design.fontScale,
-                onChange: (e) => onChangeDesign({ ...design, fontScale: parseFloat(e.target.value) })
-              })
-            ),
-            React.createElement(
-              'div',
-              { style: { marginTop: 'auto', display: 'flex', gap: 8 } },
-              React.createElement(
-                'button',
-                {
-                  type: 'button',
-                  className: 'btn-secondary',
-                  onClick: () => {
-                    onChangeDesign({ ...DEFAULT_DESIGN });
-                    onToast('Design auf Standard zurückgesetzt.');
-                  }
-                },
-                '↺ Design zurücksetzen'
-              )
+              React.createElement('input', { type: 'range', min: 0.88, max: 1.18, step: 0.02, style: { width: '100%' }, value: design.fontScale, onChange: (e) => onChangeDesign({ ...design, fontScale: parseFloat(e.target.value) }) })
             )
           )
         ),
@@ -5106,91 +4556,22 @@ Grundprinzipien:
               const active = soundSettings.pack === packKey;
               return React.createElement(
                 'div',
-                {
-                  key: packKey,
-                  className: 'nested-box',
-                  style: {
-                    padding: 13,
-                    borderColor: active ? 'var(--accent)' : undefined,
-                    background: active ? 'color-mix(in srgb, var(--accent) 15%, transparent)' : undefined,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 6
+                { key: packKey, className: 'nested-box', style: { padding: 13, borderColor: active ? 'var(--accent)' : undefined, display: 'flex', flexDirection: 'column', gap: 6 } },
+                React.createElement('div', { style: { fontWeight: 800, fontSize: 13.5 } }, packInfo.name),
+                React.createElement('div', { style: { fontSize: 12, color: 'var(--text-muted)' } }, packInfo.desc),
+                React.createElement('button', {
+                  type: 'button',
+                  className: active ? 'btn-primary' : 'btn-secondary',
+                  style: { marginTop: 'auto', padding: '6px 10px', fontSize: 12 },
+                  onClick: () => {
+                    soundEngine.setPack(packKey);
+                    soundEngine.play('chat_message', true);
+                    onToast(`Soundpack „${packInfo.name}“ aktiviert!`);
                   }
-                },
-                React.createElement(
-                  'div',
-                  { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
-                  React.createElement('span', { style: { fontWeight: 800, fontSize: 13.5 } }, packInfo.name),
-                  active && React.createElement('span', { className: 'badge-red' }, 'AKTIV')
-                ),
-                React.createElement('div', { style: { fontSize: 11.5, color: '#f5c518', fontWeight: 600 } }, packInfo.badge),
-                React.createElement('div', { style: { fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4 } }, packInfo.desc),
-                React.createElement(
-                  'div',
-                  { style: { display: 'flex', gap: 6, marginTop: 4 } },
-                  React.createElement(
-                    'button',
-                    {
-                      type: 'button',
-                      className: active ? 'btn-primary' : 'btn-secondary',
-                      style: { padding: '5px 10px', fontSize: 11.5 },
-                      onClick: () => {
-                        soundEngine.setPack(packKey);
-                        soundEngine.play('chat_message', true);
-                        onToast(`Soundpack „${packInfo.name}“ aktiviert!`);
-                      }
-                    },
-                    active ? 'Ausgewählt' : 'Aktivieren'
-                  ),
-                  React.createElement(
-                    'button',
-                    {
-                      type: 'button',
-                      className: 'btn-secondary',
-                      style: { padding: '5px 9px', fontSize: 11.5 },
-                      onClick: () => {
-                        soundEngine.setPack(packKey);
-                        soundEngine.play('call_incoming', true);
-                      }
-                    },
-                    '▶ Probe'
-                  )
-                )
+                }, active ? 'Ausgewählt' : 'Aktivieren')
               );
             })
           ),
-
-          React.createElement(
-            'div',
-            { style: { display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' } },
-            React.createElement(
-              'label',
-              { style: { display: 'flex', alignItems: 'center', gap: 7, fontSize: 13, cursor: 'pointer' } },
-              React.createElement('input', {
-                type: 'checkbox',
-                checked: soundSettings.dnd,
-                onChange: (e) => soundEngine.setDnd(e.target.checked)
-              }),
-              'Nicht stören (DND)'
-            ),
-            React.createElement(
-              'div',
-              { style: { display: 'flex', alignItems: 'center', gap: 8 } },
-              React.createElement('span', { style: { fontSize: 12, color: 'var(--text-muted)' } },
-                `Gesamtlautstärke: ${Math.round(soundSettings.volume * 100)}%`
-              ),
-              React.createElement('input', {
-                type: 'range',
-                min: 0,
-                max: 1,
-                step: 0.05,
-                value: soundSettings.volume,
-                onChange: (e) => soundEngine.setVolume(parseFloat(e.target.value))
-              })
-            )
-          ),
-
           React.createElement(
             'div',
             { className: 'custom-scroll', style: { flex: 1, display: 'flex', flexDirection: 'column', gap: 8 } },
@@ -5198,52 +4579,22 @@ Grundprinzipien:
               const custom = soundSettings.customFiles[ev.key];
               return React.createElement(
                 'div',
-                {
-                  key: ev.key,
-                  className: 'nested-box',
-                  style: {
-                    padding: '11px 14px',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    gap: 12,
-                    flexWrap: 'wrap'
-                  }
-                },
+                { key: ev.key, className: 'nested-box', style: { padding: '10px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 } },
                 React.createElement(
                   'div',
                   null,
                   React.createElement('div', { style: { fontWeight: 700, fontSize: 13 } }, ev.label),
-                  React.createElement('div', { style: { fontSize: 11.5, color: 'var(--text-muted)' } }, ev.desc),
-                  custom && React.createElement(
-                    'div',
-                    { style: { fontSize: 11.5, color: '#10b981', marginTop: 2 } },
-                    '✓ Eigene Datei: ' + custom.fileName
-                  )
+                  custom && React.createElement('div', { style: { fontSize: 11, color: '#10b981' } }, '✓ ' + custom.fileName)
                 ),
                 React.createElement(
                   'div',
-                  { style: { display: 'flex', gap: 8, alignItems: 'center' } },
-                  React.createElement(
-                    'button',
-                    { className: 'btn-secondary', onClick: () => soundEngine.play(ev.key, true) },
-                    '▶ Test'
-                  ),
+                  { style: { display: 'flex', gap: 8 } },
+                  React.createElement('button', { className: 'btn-secondary', onClick: () => soundEngine.play(ev.key, true) }, '▶ Test'),
                   React.createElement(
                     'label',
                     { className: 'btn-secondary', style: { cursor: 'pointer' } },
-                    'Datei wählen',
-                    React.createElement('input', {
-                      type: 'file',
-                      accept: 'audio/*',
-                      style: { display: 'none' },
-                      onChange: (e) => handleCustomFileChange(ev.key, e.target.files?.[0])
-                    })
-                  ),
-                  custom && React.createElement(
-                    'button',
-                    { className: 'btn-danger', onClick: () => soundEngine.setCustomSound(ev.key, null) },
-                    'Reset'
+                    'Datei',
+                    React.createElement('input', { type: 'file', accept: 'audio/*', style: { display: 'none' }, onChange: (e) => handleCustomFileChange(ev.key, e.target.files?.[0]) })
                   )
                 )
               );
@@ -5257,159 +4608,50 @@ Grundprinzipien:
           React.createElement(
             'div',
             { className: 'nested-box', style: { padding: 16, display: 'flex', flexDirection: 'column', gap: 12 } },
+            React.createElement('h3', { style: { fontSize: 15, fontWeight: 700 } }, '🎤 Mikrofon & Audio'),
             React.createElement(
-              'div',
-              { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
-              React.createElement('h3', { style: { fontSize: 15, fontWeight: 700 } }, '🎤 Mikrofon & Audio-Setup'),
-              React.createElement('button', { className: 'btn-secondary', style: { padding: '5px 9px', fontSize: 11.5 }, onClick: refreshDevices }, '🔄 Geräte scannen')
+              'select',
+              { className: 'select-field', value: mediaPrefs.audioInputId || '', onChange: (e) => updatePref({ audioInputId: e.target.value }) },
+              React.createElement('option', { value: '' }, 'Standard-Mikrofon'),
+              audioInputs.map((d, i) => React.createElement('option', { key: d.deviceId || i, value: d.deviceId }, d.label || `Mikrofon ${i + 1}`))
             ),
+            React.createElement('div', { className: 'vu-bar-bg' }, React.createElement('div', { className: 'vu-bar-fill', style: { width: `${micLevel}%` } })),
             React.createElement(
               'div',
-              null,
-              React.createElement('label', { style: { fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 } }, 'Eingabegerät (Mikrofon)'),
-              React.createElement(
-                'select',
-                {
-                  className: 'select-field',
-                  value: mediaPrefs.audioInputId || '',
-                  onChange: (e) => updatePref({ audioInputId: e.target.value })
-                },
-                React.createElement('option', { value: '' }, 'Standard-Mikrofon (System)'),
-                audioInputs.map((d, i) =>
-                  React.createElement('option', { key: d.deviceId || i, value: d.deviceId }, d.label || `Mikrofon ${i + 1}`)
-                )
-              )
-            ),
-            React.createElement(
-              'div',
-              null,
-              React.createElement('label', { style: { fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 } }, 'Ausgabegerät (Kopfhörer / Lautsprecher)'),
-              React.createElement(
-                'select',
-                {
-                  className: 'select-field',
-                  value: mediaPrefs.audioOutputId || '',
-                  onChange: (e) => updatePref({ audioOutputId: e.target.value })
-                },
-                React.createElement('option', { value: '' }, 'Standard-Wiedergabegerät'),
-                audioOutputs.map((d, i) =>
-                  React.createElement('option', { key: d.deviceId || i, value: d.deviceId }, d.label || `Ausgang ${i + 1}`)
-                )
-              )
-            ),
-            React.createElement(
-              'div',
-              { style: { display: 'flex', gap: 14, flexWrap: 'wrap', fontSize: 12.5 } },
-              React.createElement(
-                'label',
-                { style: { display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' } },
-                React.createElement('input', {
-                  type: 'checkbox',
-                  checked: mediaPrefs.echoCancellation !== false,
-                  onChange: (e) => updatePref({ echoCancellation: e.target.checked })
-                }),
-                'Echounterdrückung'
-              ),
-              React.createElement(
-                'label',
-                { style: { display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' } },
-                React.createElement('input', {
-                  type: 'checkbox',
-                  checked: mediaPrefs.noiseSuppression !== false,
-                  onChange: (e) => updatePref({ noiseSuppression: e.target.checked })
-                }),
-                'Rauschunterdrückung'
-              )
-            ),
-            React.createElement(
-              'div',
-              { style: { marginTop: 4 } },
-              React.createElement(
-                'div',
-                { style: { display: 'flex', justifyContent: 'space-between', fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 5 } },
-                React.createElement('span', null, 'Live-Eingangspegel'),
-                React.createElement('span', null, micTesting ? `${micLevel}%` : 'Inaktiv')
-              ),
-              React.createElement(
-                'div',
-                { className: 'vu-bar-bg' },
-                React.createElement('div', { className: 'vu-bar-fill', style: { width: `${micLevel}%` } })
-              )
-            ),
-            React.createElement(
-              'div',
-              { style: { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 } },
+              { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
               !micTesting
-                ? React.createElement('button', { className: 'btn-primary', onClick: startMicTest }, '🎙️ Pegel-Test starten')
-                : React.createElement('button', { className: 'btn-danger', onClick: stopMicTest }, '⏹ Pegel-Test stoppen'),
-              React.createElement(
-                'button',
-                { className: 'btn-secondary', disabled: echoRecording, onClick: runEchoCheck },
-                echoRecording ? '🔴 Nimmt 4s auf...' : '🔁 4s Echo-Check (Stimme hören)'
-              )
+                ? React.createElement('button', { className: 'btn-primary', onClick: startMicTest }, '🎙️ Pegel-Test')
+                : React.createElement('button', { className: 'btn-danger', onClick: stopMicTest }, '⏹ Stoppen'),
+              React.createElement('button', { className: 'btn-secondary', disabled: echoRecording, onClick: runEchoCheck }, echoRecording ? '🔴 Nimmt auf...' : '🔁 4s Echo-Check')
             )
           ),
-
           React.createElement(
             'div',
             { className: 'nested-box', style: { padding: 16, display: 'flex', flexDirection: 'column', gap: 12 } },
-            React.createElement('h3', { style: { fontSize: 15, fontWeight: 700 } }, '📹 Kamera-Setup & Live-Vorschau'),
+            React.createElement('h3', { style: { fontSize: 15, fontWeight: 700 } }, '📹 Kamera'),
             React.createElement(
-              'div',
-              null,
-              React.createElement('label', { style: { fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 4 } }, 'Videoquelle (Webcam)'),
-              React.createElement(
-                'select',
-                {
-                  className: 'select-field',
-                  value: mediaPrefs.videoInputId || '',
-                  onChange: (e) => updatePref({ videoInputId: e.target.value })
-                },
-                React.createElement('option', { value: '' }, 'Standard-Kamera (System)'),
-                videoInputs.map((d, i) =>
-                  React.createElement('option', { key: d.deviceId || i, value: d.deviceId }, d.label || `Kamera ${i + 1}`)
-                )
-              )
+              'select',
+              { className: 'select-field', value: mediaPrefs.videoInputId || '', onChange: (e) => updatePref({ videoInputId: e.target.value }) },
+              React.createElement('option', { value: '' }, 'Standard-Kamera'),
+              videoInputs.map((d, i) => React.createElement('option', { key: d.deviceId || i, value: d.deviceId }, d.label || `Kamera ${i + 1}`))
             ),
             React.createElement(
               'div',
-              {
-                style: {
-                  flex: 1,
-                  minHeight: 200,
-                  borderRadius: 'var(--radius-box)',
-                  background: '#07070d',
-                  border: '1px solid rgba(255,255,255,0.12)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  overflow: 'hidden'
-                }
-              },
+              { style: { minHeight: 160, borderRadius: 'var(--radius-box)', background: '#07070d', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' } },
               camTesting
-                ? React.createElement('video', {
-                    ref: camVideoRef,
-                    autoPlay: true,
-                    playsInline: true,
-                    muted: true,
-                    style: { width: '100%', height: '100%', maxHeight: 240, objectFit: 'cover' }
-                  })
-                : React.createElement('span', { style: { fontSize: 12.5, color: 'var(--text-muted)' } }, 'Kamera-Vorschau ist ausgeschaltet')
+                ? React.createElement('video', { ref: camVideoRef, autoPlay: true, playsInline: true, muted: true, style: { width: '100%', maxHeight: 200, objectFit: 'cover' } })
+                : React.createElement('span', { style: { fontSize: 12.5, color: 'var(--text-muted)' } }, 'Kamera aus')
             ),
-            React.createElement(
-              'div',
-              { style: { display: 'flex', gap: 8 } },
-              !camTesting
-                ? React.createElement('button', { className: 'btn-primary', onClick: startCamTest }, '📹 Kamera testen')
-                : React.createElement('button', { className: 'btn-danger', onClick: stopCamTest }, '⏹ Kamera stoppen')
-            )
+            !camTesting
+              ? React.createElement('button', { className: 'btn-primary', onClick: startCamTest }, '📹 Kamera testen')
+              : React.createElement('button', { className: 'btn-danger', onClick: stopCamTest }, '⏹ Kamera stoppen')
           )
         )
       );
     }
 
     // =========================================================================
-    // 18. ROOT APP
+    // 18. ROOT APP MIT REALTIME-BENACHRICHTIGUNGEN & SEKTION-BADGES (1, 2, ...)
     // =========================================================================
     const KONAMI_SEQ = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 
@@ -5419,7 +4661,17 @@ Grundprinzipien:
       const [currentProfile, setCurrentProfile] = useState(null);
       const [profilesMap, setProfilesMap] = useState({});
       const [activeTab, setActiveTab] = useState('chat');
+
+      // Realtime-Zähler pro Sektion links (1, 2, ...)
       const [unreadChatCount, setUnreadChatCount] = useState(0);
+      const [sectionBadges, setSectionBadges] = useState({
+        pinboard: 0,
+        calendar: 0,
+        vault: 0
+      });
+      const [notificationsFeed, setNotificationsFeed] = useState([]);
+      const [showNotifPopover, setShowNotifPopover] = useState(false);
+
       const [showProfileModal, setShowProfileModal] = useState(false);
       const [callState, setCallState] = useState(null);
       const [toast, setToast] = useState(null);
@@ -5434,6 +4686,36 @@ Grundprinzipien:
       const signalChannelRef = useRef(null);
       const konamiIdxRef = useRef(0);
       const cloudSaveTimerRef = useRef(null);
+      const activeTabRef = useRef(activeTab);
+      activeTabRef.current = activeTab;
+      const profilesMapRef = useRef(profilesMap);
+      profilesMapRef.current = profilesMap;
+
+      const pushNotification = ({ section, title, body }) => {
+        const entry = {
+          id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+          section,
+          title,
+          body,
+          time: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+        };
+        setNotificationsFeed((prev) => [entry, ...prev].slice(0, 30));
+
+        if (section && section !== 'chat' && activeTabRef.current !== section) {
+          setSectionBadges((prev) => ({
+            ...prev,
+            [section]: (prev[section] || 0) + 1
+          }));
+        }
+      };
+
+      const selectTab = (tabId) => {
+        setActiveTab(tabId);
+        setShowNotifPopover(false);
+        if (tabId !== 'chat') {
+          setSectionBadges((prev) => ({ ...prev, [tabId]: 0 }));
+        }
+      };
 
       useEffect(() => {
         const closeMenu = () => setContextMenu(null);
@@ -5441,6 +4723,7 @@ Grundprinzipien:
           if (e.key === 'Escape') {
             setContextMenu(null);
             setShowSecretHud(false);
+            setShowNotifPopover(false);
           }
         };
         window.addEventListener('click', closeMenu);
@@ -5484,7 +4767,7 @@ Grundprinzipien:
         if (type === 'overdrive') {
           setOverdrive((prev) => {
             const next = !prev;
-            showToast(next ? '⚡ OVERDRIVE-MODUS AKTIVIERT! Volle Energie!' : 'Overdrive-Modus deaktiviert.');
+            showToast(next ? '⚡ OVERDRIVE-MODUS AKTIVIERT!' : 'Overdrive-Modus deaktiviert.');
             return next;
           });
         } else if (type === 'barrelroll') {
@@ -5561,6 +4844,7 @@ Grundprinzipien:
         return () => listener.subscription.unsubscribe();
       }, []);
 
+      // Globale Realtime-Benachrichtigungen für Pinnwand, Kalender & Tresor
       useEffect(() => {
         if (!session?.user) {
           setCurrentProfile(null);
@@ -5578,6 +4862,50 @@ Grundprinzipien:
           })
           .subscribe();
 
+        const globalRtChannel = supabase
+          .channel('quaps-global-notifications')
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'pinboard_posts' }, (payload) => {
+            const row = payload.new;
+            if (!row || row.author_id === session.user.id) return;
+            const authorName = profilesMapRef.current[row.author_id]?.username || 'Mitglied';
+            const title = `📌 Pinnwand: ${row.title || authorName}`;
+            const body = row.content || 'Neuer Eintrag';
+            soundEngine.play('pinboard_post');
+            notifyDesktop('QuapsAttack Pinnwand', `${authorName}: ${body}`);
+            pushNotification({ section: 'pinboard', title, body });
+            if (activeTabRef.current !== 'pinboard') {
+              showToast(`📌 Neuer Pinnwand-Post von ${authorName}`);
+            }
+          })
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'calendar_events' }, (payload) => {
+            const row = payload.new;
+            if (!row || row.creator_id === session.user.id) return;
+            const creatorName = profilesMapRef.current[row.creator_id]?.username || 'Mitglied';
+            const day = row.event_day || String(row.event_date || '').slice(0, 10);
+            const title = `📅 Termin: ${row.title || 'Neues Event'}`;
+            const body = `${day} · von ${creatorName}`;
+            soundEngine.play('calendar_event');
+            notifyDesktop('QuapsAttack Kalender', `${title} (${day})`);
+            pushNotification({ section: 'calendar', title, body });
+            if (activeTabRef.current !== 'calendar') {
+              showToast(`📅 Neuer Termin: ${row.title}`);
+            }
+          })
+          .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'vault_items' }, (payload) => {
+            const row = payload.new;
+            if (!row || row.uploader_id === session.user.id) return;
+            const uploaderName = profilesMapRef.current[row.uploader_id]?.username || 'Mitglied';
+            const title = `🗂️ Tresor: ${row.title || 'Neuer Eintrag'}`;
+            const body = `Hochgeladen von ${uploaderName}`;
+            soundEngine.play('upload_success');
+            notifyDesktop('QuapsAttack Mediathek', title);
+            pushNotification({ section: 'vault', title, body });
+            if (activeTabRef.current !== 'vault') {
+              showToast(`🗂️ Neu im Tresor: ${row.title}`);
+            }
+          })
+          .subscribe();
+
         const sigChannel = supabase.channel('quaps-webrtc-signaling', {
           config: { broadcast: { self: false } }
         });
@@ -5589,6 +4917,11 @@ Grundprinzipien:
 
             if (payload.type === 'call-invite') {
               notifyDesktop('Eingehender QuapsAttack Call', `${payload.fromUsername} ruft an...`);
+              pushNotification({
+                section: 'chat',
+                title: `📞 Anruf von ${payload.fromUsername}`,
+                body: `${payload.roomName || 'Direkt-Call'} (${payload.isVideo ? 'Video' : 'Voice'})`
+              });
               setCallState({
                 status: 'incoming',
                 roomId: payload.roomId,
@@ -5608,6 +4941,7 @@ Grundprinzipien:
 
         return () => {
           supabase.removeChannel(profChannel);
+          supabase.removeChannel(globalRtChannel);
           supabase.removeChannel(sigChannel);
         };
       }, [session?.user?.id]);
@@ -5619,6 +4953,7 @@ Grundprinzipien:
       };
 
       const canManageRoles = isManagementRole(currentProfile?.role);
+      const totalNotifications = unreadChatCount + (sectionBadges.pinboard || 0) + (sectionBadges.calendar || 0) + (sectionBadges.vault || 0);
 
       const tabLabels = {
         chat: 'Direkt & Gruppen',
@@ -5639,9 +4974,9 @@ Grundprinzipien:
 
       const navItems = [
         { id: 'chat', label: '💬 Direkt & Gruppen', badge: unreadChatCount > 0 ? unreadChatCount : null },
-        { id: 'pinboard', label: '📌 Pinnwand' },
-        { id: 'calendar', label: '📅 Kalender' },
-        { id: 'vault', label: '🗂️ Mediathek & Tresor' },
+        { id: 'pinboard', label: '📌 Pinnwand', badge: sectionBadges.pinboard > 0 ? sectionBadges.pinboard : null },
+        { id: 'calendar', label: '📅 Kalender', badge: sectionBadges.calendar > 0 ? sectionBadges.calendar : null },
+        { id: 'vault', label: '🗂️ Mediathek & Tresor', badge: sectionBadges.vault > 0 ? sectionBadges.vault : null },
         { id: 'quapssi', label: '🤖 QuapsSI KI' },
         ...(canManageRoles ? [{ id: 'management', label: '👑 Management & Rollen' }] : []),
         { id: 'sounds', label: '🎨 Design, Sounds & Media' }
@@ -5675,6 +5010,20 @@ Grundprinzipien:
           React.createElement(
             'div',
             { style: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 12.5, color: 'var(--text-muted)' } },
+            session?.user && React.createElement(
+              'button',
+              {
+                type: 'button',
+                className: 'btn-secondary',
+                style: { padding: '5px 10px', fontSize: 12, position: 'relative' },
+                onClick: (e) => {
+                  e.stopPropagation();
+                  setShowNotifPopover((prev) => !prev);
+                }
+              },
+              '🔔',
+              totalNotifications > 0 && React.createElement('span', { className: 'badge-red', style: { height: 17, minWidth: 17, fontSize: 10 } }, totalNotifications)
+            ),
             React.createElement(
               'button',
               {
@@ -5683,23 +5032,15 @@ Grundprinzipien:
                 style: {
                   padding: '5px 10px',
                   fontSize: 11.5,
-                  ...(design.christmasMode
-                    ? { background: '#10b981', boxShadow: '0 2px 12px rgba(16,185,129,0.4)' }
-                    : {})
+                  ...(design.christmasMode ? { background: '#10b981', boxShadow: '0 2px 12px rgba(16,185,129,0.4)' } : {})
                 },
                 onClick: () => {
                   const nextXmas = !design.christmasMode;
                   if (nextXmas) {
                     soundEngine.setPack('christmas');
                     soundEngine.play('easter_egg', true);
-                    handleChangeDesign({
-                      ...design,
-                      christmasMode: true,
-                      accentHex: '#ef4444',
-                      accentHover: '#dc2626',
-                      accentGlow: 'rgba(239, 68, 68, 0.45)'
-                    });
-                    showToast('🎄 Weihnachtsstimmung & Soundpack „Weihnachten“ an!');
+                    handleChangeDesign({ ...design, christmasMode: true, accentHex: '#ef4444', accentHover: '#dc2626', accentGlow: 'rgba(239, 68, 68, 0.45)' });
+                    showToast('🎄 Weihnachtsstimmung an!');
                   } else {
                     handleChangeDesign({ ...design, christmasMode: false });
                     showToast('Weihnachtsstimmung aus.');
@@ -5711,18 +5052,51 @@ Grundprinzipien:
             session?.user && React.createElement(
               React.Fragment,
               null,
-              React.createElement('span', {
-                style: { width: 8, height: 8, borderRadius: '50%', background: statusDotColor, display: 'inline-block' }
-              }),
-              React.createElement('span', { style: { color: '#fff', fontWeight: 600 } },
-                currentProfile?.username || session.user.email
-              ),
-              currentProfile?.role && React.createElement(
-                'span',
-                { className: canManageRoles ? 'badge-gold' : 'badge-green' },
-                currentProfile.role
-              )
+              React.createElement('span', { style: { width: 8, height: 8, borderRadius: '50%', background: statusDotColor, display: 'inline-block' } }),
+              React.createElement('span', { style: { color: '#fff', fontWeight: 600 } }, currentProfile?.username || session.user.email),
+              currentProfile?.role && React.createElement('span', { className: canManageRoles ? 'badge-gold' : 'badge-green' }, currentProfile.role)
             )
+          )
+        ),
+
+        showNotifPopover && session?.user && React.createElement(
+          'div',
+          { className: 'glass-card notif-popover', onClick: (e) => e.stopPropagation() },
+          React.createElement(
+            'div',
+            { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: 8 } },
+            React.createElement('span', { style: { fontWeight: 800, fontSize: 13.5 } }, '🔔 Realtime-Feed'),
+            React.createElement('button', {
+              type: 'button',
+              className: 'btn-secondary',
+              style: { padding: '3px 8px', fontSize: 11 },
+              onClick: () => {
+                setNotificationsFeed([]);
+                setSectionBadges({ pinboard: 0, calendar: 0, vault: 0 });
+                setUnreadChatCount(0);
+              }
+            }, 'Leeren')
+          ),
+          React.createElement(
+            'div',
+            { className: 'custom-scroll', style: { flex: 1, display: 'flex', flexDirection: 'column', gap: 7 } },
+            notificationsFeed.length === 0
+              ? React.createElement('div', { style: { fontSize: 12, color: 'var(--text-muted)', padding: 10 } }, 'Noch keine neuen Realtime-Benachrichtigungen.')
+              : notificationsFeed.map((n) => React.createElement(
+                  'button',
+                  {
+                    key: n.id,
+                    type: 'button',
+                    className: 'nested-box',
+                    style: { padding: 9, textAlign: 'left', color: '#fff', cursor: 'pointer' },
+                    onClick: () => n.section && selectTab(n.section)
+                  },
+                  React.createElement('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700, color: '#f5c518' } },
+                    React.createElement('span', null, n.title),
+                    React.createElement('span', { style: { fontSize: 10.5, color: 'var(--text-muted)' } }, n.time)
+                  ),
+                  React.createElement('div', { style: { fontSize: 12, color: 'rgba(255,255,255,0.82)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, n.body)
+                ))
           )
         ),
 
@@ -5745,13 +5119,12 @@ Grundprinzipien:
                     {
                       key: item.id,
                       className: `nav-btn ${activeTab === item.id ? 'active' : ''}`,
-                      onClick: () => setActiveTab(item.id)
+                      onClick: () => selectTab(item.id)
                     },
                     React.createElement('span', null, item.label),
                     item.badge && React.createElement('span', { className: 'badge-red' }, item.badge)
                   ))
                 ),
-
                 React.createElement(
                   'div',
                   { className: 'nested-box', style: { padding: 12, display: 'flex', flexDirection: 'column', gap: 8 } },
@@ -5764,9 +5137,7 @@ Grundprinzipien:
                       { style: { minWidth: 0, flex: 1 } },
                       React.createElement('div', { style: { fontWeight: 700, fontSize: 13 } }, currentProfile?.username || 'Mitglied'),
                       React.createElement('div', { style: { fontSize: 11, color: '#f5c518', fontWeight: 600 } }, currentProfile?.role || 'Member'),
-                      React.createElement('div', { style: { fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } },
-                        currentProfile?.custom_status_text || 'Bereit'
-                      )
+                      React.createElement('div', { style: { fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } }, currentProfile?.custom_status_text || 'Bereit')
                     )
                   ),
                   currentProfile?.personality_quote && React.createElement(
@@ -5777,16 +5148,8 @@ Grundprinzipien:
                   React.createElement(
                     'div',
                     { style: { display: 'flex', gap: 6, marginTop: 2 } },
-                    React.createElement('button', {
-                      className: 'btn-secondary',
-                      style: { flex: 1, padding: '6px 8px', fontSize: 12 },
-                      onClick: () => setShowProfileModal(true)
-                    }, '✎ Profil'),
-                    React.createElement('button', {
-                      className: 'btn-secondary',
-                      style: { padding: '6px 8px', fontSize: 12 },
-                      onClick: handleSignOut
-                    }, 'Exit')
+                    React.createElement('button', { className: 'btn-secondary', style: { flex: 1, padding: '6px 8px', fontSize: 12 }, onClick: () => setShowProfileModal(true) }, '✎ Profil'),
+                    React.createElement('button', { className: 'btn-secondary', style: { padding: '6px 8px', fontSize: 12 }, onClick: handleSignOut }, 'Exit')
                   )
                 )
               ),
@@ -5801,6 +5164,7 @@ Grundprinzipien:
                   signalChannel: signalChannelRef.current,
                   setCallState,
                   onUnreadChange: setUnreadChatCount,
+                  onPushNotification: pushNotification,
                   onOpenContextMenu: setContextMenu,
                   onEasterEgg: triggerEasterEgg,
                   onToast: showToast
@@ -5870,7 +5234,7 @@ Grundprinzipien:
             React.createElement('div', { className: 'badge-gold', style: { display: 'inline-block', marginBottom: 8 } }, 'SECRET COMMAND HUD'),
             React.createElement('h3', { style: { fontSize: 18, fontWeight: 800, marginBottom: 8 } }, '🕹️ Geheimes Quaps-Menü'),
             React.createElement('p', { style: { fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 14 } },
-              'Du hast das 5x-Logo-Easter-Egg gefunden! Tipp: Konami-Code oder /overdrive im Chat testen.'
+              'Du hast das 5x-Logo-Easter-Egg gefunden!'
             ),
             React.createElement(
               'div',
