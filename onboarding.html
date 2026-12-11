@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QuapsAttack – Mitspieler Bewerbung</title>
+    <title>Onboarding -  QuapsAttack</title>
     <link rel="icon" type="image/jpeg" href="/unnamed.jpg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -683,8 +683,6 @@
         </a>
         <nav class="nav-links">
             <a href="/" class="nav-btn">Startseite</a>
-            <a href="#bewerben" class="nav-btn">Bewerben</a>
-            <a href="#infos" class="nav-btn">Ablauf & Regeln</a>
         </nav>
     </header>
 
@@ -692,12 +690,11 @@
     <section class="hero" data-reveal>
         <h1>Werde Teil von <span>QuapsAttack</span></h1>
         <p>
-            Du hast Bock auf unvergessliche Projekte, Base-Building, PvP-Action und eine aktive Community?
-            Schick uns jetzt deine Bewerbung – sie landet direkt auf unserem Team-Board!
+            Du hast Bock auf unvergessliche Projekte, Basen bauen und eine aktive Community?
+            Schick uns jetzt deine Bewerbung, sie landet direkt bei unserem Management!
         </p>
         <div class="hero-actions">
             <a href="#bewerben" class="btn-primary">Jetzt Bewerbung ausfüllen</a>
-            <a href="#infos" class="btn-secondary">Wie läuft das Gespräch ab?</a>
         </div>
     </section>
 
@@ -707,17 +704,17 @@
         <section class="preview-glass" id="bewerben" data-reveal>
             <h2>
                 <span>Mitspieler Bewerbung</span>
-                <span class="badge">Season Open</span>
+                
             </h2>
 
             <form class="app-form" id="applicationForm">
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="mcName">Minecraft Ingame-Name <span class="req">*</span></label>
+                        <label for="mcName">Minecraft Ingame Name <span class="req">*</span></label>
                         <input type="text" id="mcName" class="form-control" placeholder="z.B. QuapsLP" required maxlength="32">
                     </div>
                     <div class="form-group">
-                        <label for="discordTag">Discord-Name <span class="req">*</span></label>
+                        <label for="discordTag">Discord Name <span class="req">*</span></label>
                         <input type="text" id="discordTag" class="form-control" placeholder="z.B. quaps.de" required maxlength="40">
                     </div>
                 </div>
@@ -731,9 +728,8 @@
                         <label for="playstyle">Spielstil / Fokus <span class="req">*</span></label>
                         <select id="playstyle" class="form-control" required>
                             <option value="Allrounder">Allrounder (Bauen, Farmen & Events)</option>
-                            <option value="Builder / Redstone">Builder / Redstone-Technik</option>
-                            <option value="PvP / Action">PvP / Fight-Action</option>
-                            <option value="Content Creator">Content Creator (Twitch / YouTube)</option>
+                            <option value="Builder / Redstone">Builder / Redstone Technik</option>
+                            <option value="PvP / Action">PvP / Fight Action</option>
                             <option value="Community / RP">Community & Roleplay</option>
                         </select>
                     </div>
@@ -751,11 +747,11 @@
 
                 <label class="checkbox-group">
                     <input type="checkbox" id="micCheck" required>
-                    <span>Ich besitze ein funktionierendes Mikrofon für Discord und bin bereit für ein kurzes Bewerbungsgespräch mit dem Team (z.B. mit Louis).</span>
+                    <span>Ich besitze ein funktionierendes Mikrofon für Discord und Ingame Voicechat.</span>
                 </label>
 
                 <button type="submit" class="btn-primary" id="submitBtn">
-                    Bewerbung absenden & ins Team-Board laden
+                    Bewerbung absenden
                 </button>
 
                 <div id="statusBanner" class="status-banner"></div>
@@ -766,35 +762,19 @@
         <aside class="preview-glass" id="infos" data-reveal>
             <h2>
                 <span>Ablauf & Voraussetzungen</span>
-                <span class="badge gold">Direkt-Sync</span>
+                
             </h2>
 
             <div class="demo-box">
                 <div class="title">1. Formular absenden</div>
                 <div class="desc">
-                    Deine Bewerbung wird automatisch als Karte in unser internes QuapsAttack-Kanban-Board eingetragen, sodass niemand untergeht.
+                    Deine Bewerbung wird automatisch als Karte in unser internes QuapsAttack Board eingetragen, sodass niemand untergeht.
                 </div>
             </div>
 
-            <div class="demo-box">
-                <div class="title">2. Bewerbungsgespräch mit Louis & Team</div>
-                <div class="desc">
-                    Wenn deine Bewerbung überzeugt, melden wir uns auf Discord bei dir für einen entspannten 10-Minuten-Talk.
-                </div>
-            </div>
+           
 
-            <div class="demo-box">
-                <div class="title">3. Fairplay & Aktivität</div>
-                <div class="desc">
-                    Kein Griefing ohne Absprache, keine Cheats/X-Ray und respektvoller Umgang miteinander – Content & Spaß stehen an erster Stelle.
-                </div>
-            </div>
-
-            <div class="demo-box">
-                <div class="title">4. Whitelist & Start</div>
-                <div class="desc">
-                    Nach dem Gespräch bekommst du direkt deine Discord-Rolle, die Server-IP und wirst auf die Whitelist gesetzt.
-                </div>
+          
             </div>
         </aside>
     </main>
@@ -805,32 +785,7 @@
     </footer>
 
     <!-- AI Helper Widget unten links -->
-    <div class="ai-corner-widget">
-        <button class="ai-orb-btn" id="aiToggleBtn" aria-label="Bewerbungs-Hilfe öffnen">
-            <span class="ai-orb-icon">❄️</span>
-            <span class="ai-orb-label">HILFE</span>
-        </button>
-
-        <div class="ai-panel" id="aiPanel">
-            <div class="ai-panel-header">
-                <span>QuapsAttack Bewerbungs-Guide</span>
-                <button class="ai-close-btn" id="aiCloseBtn">✕</button>
-            </div>
-            <div class="ai-quick-actions">
-                <button class="ai-chip" data-q="gespraech">Wie läuft das Gespräch?</button>
-                <button class="ai-chip" data-q="dauer">Wie lange dauert die Antwort?</button>
-                <button class="ai-chip" data-q="streaming">Muss ich streamen?</button>
-            </div>
-            <div class="ai-chat-log" id="aiChatLog">
-                <strong>System:</strong> Hey! Stell mir kurz eine Frage zur Bewerbung oder klick oben auf einen Tipp.
-            </div>
-            <form class="ai-form" id="aiForm">
-                <input type="text" class="ai-input" id="aiInput" placeholder="Frage stellen...">
-                <button type="submit" class="ai-send-btn">OK</button>
-            </form>
-        </div>
-    </div>
-
+    
     <script>
         // ==========================================
         // 1. SUPABASE INITIALISIERUNG
