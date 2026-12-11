@@ -585,12 +585,12 @@
 
     <!-- Footer -->
     <footer>
-        © 2026 QuapsAttack • Bewerbungsportal • Powered by Supabase
+        © 2026 QuapsAttack • Bewerbungsportal • Powered by Supabase & Resend
     </footer>
 
     <script>
         // ==========================================
-        // 1. SUPABASE & MAIL KONFIGURATION
+        // 1. SUPABASE KONFIGURATION
         // ==========================================
         const SUPABASE_URL = 'https://xibaufkxapezpuvszpxf.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhpYmF1Zmt4YXBlenB1dnN6cHhmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjEwNzUsImV4cCI6MjEwMzkzNzA3NX0.Tv3IKj95iBsGy5TGTosb7mMT-d_sySuu7QZ4RpNhB5E';
@@ -599,47 +599,27 @@
         // Standard-Assignee & Creator ID (Louis)
         const DEFAULT_REVIEWER_ID = '5d55f61d-975c-4d8a-bc93-6ed14feacc5e';
 
-        // E-Mail Empfänger
-        const PRIMARY_EMAIL = 'managment@quapsattack.airbusfan.de';
-        const CC_EMAIL = 'giorgio@quapsattack.airbusfan.de';
-
-        // Hilfsfunktion: Mail über Supabase Edge Function + FormSubmit Fallback senden
-        async function sendNotificationEmail(payload) {
-            // 1. Versuch: Supabase Edge Function "send-application-email"
-            const { error: fnError } = await supabaseClient.functions.invoke('send-application-email', {
-                body: payload
-            });
-
-            if (!fnError) return true;
-
-            // 2. Fallback: Direkter Versand über FormSubmit AJAX API an beide Adressen
-            const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(PRIMARY_EMAIL)}`, {
+        // E-Mail ausschließlich über Supabase Edge Function "send-application-email" (Resend) senden
+        async function sendResendEmailViaSupabase(payload) {
+            const response = await fetch(`${SUPABASE_URL}/functions/v1/send-application-email`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'Accept': 'application/json'
+                    'apikey': SUPABASE_ANON_KEY,
+                    'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
                 },
-                body: JSON.stringify({
-                    _cc: CC_EMAIL,
-                    _subject: `Neue QuapsAttack Bewerbung: ${payload.mcName} (${payload.discordTag})`,
-                    _template: 'table',
-                    _captcha: 'false',
-                    Minecraft_Name: payload.mcName,
-                    Discord_Name: payload.discordTag,
-                    Alter: `${payload.age} Jahre`,
-                    Spielstil: payload.playstyle,
-                    Motivation: payload.motivation
-                })
+                body: JSON.stringify(payload)
             });
 
+            const result = await response.json().catch(() => ({}));
             if (!response.ok) {
-                throw new Error('E-Mail-Versand fehlgeschlagen');
+                throw new Error(result.error || `Edge Function Fehler (${response.status})`);
             }
-            return true;
+            return result;
         }
 
         // ==========================================
-        // 2. BEWERBUNG IN KANBAN_TASKS + MAIL SENDEN
+        // 2. BEWERBUNG IN KANBAN_TASKS + RESEND MAIL
         // ==========================================
         const applicationForm = document.getElementById('applicationForm');
         const submitBtn = document.getElementById('submitBtn');
@@ -688,21 +668,8 @@
 
                 if (error) throw error;
 
-                // 2. Optionales Backup in quapsattack_applications
-                await supabaseClient
-                    .from('quapsattack_applications')
-                    .insert([{
-                        minecraft_name: mcName,
-                        discord_tag: discordTag,
-                        age: parseInt(age, 10),
-                        playstyle: playstyle,
-                        motivation: motivation
-                    }])
-                    .then(() => {})
-                    .catch(() => {});
-
-                // 3. E-Mail an managment@quapsattack.airbusfan.de & giorgio@quapsattack.airbusfan.de
-                await sendNotificationEmail({
+                // 2. E-Mail via Supabase Edge Function -> Resend an managment@ & giorgio@quapsattack.airbusfan.de
+                await sendResendEmailViaSupabase({
                     mcName,
                     discordTag,
                     age,
@@ -710,12 +677,12 @@
                     motivation
                 });
 
-                statusBanner.textContent = `✅ Stark, ${mcName}! Deine Bewerbung wurde direkt ins Team-Board eingetragen und per Mail an das Management geschickt. Behalte dein Discord (${discordTag}) im Blick!`;
+                statusBanner.textContent = `✅ Stark, ${mcName}! Deine Bewerbung wurde direkt ins Team-Board eingetragen und per Resend-Mail an das Management geschickt. Behalte dein Discord (${discordTag}) im Blick!`;
                 statusBanner.className = 'status-banner success';
                 applicationForm.reset();
             } catch (err) {
                 console.error('Fehler beim Bewerbungs-Submit:', err);
-                statusBanner.textContent = `❌ Fehler beim Senden: ${err.message || 'Bitte prüfe die Supabase RLS-Policy für kanban_tasks.'}`;
+                statusBanner.textContent = `❌ Fehler beim Senden: ${err.message || 'Bitte prüfe Supabase Edge Function & Resend-Konfiguration.'}`;
                 statusBanner.className = 'status-banner error';
             } finally {
                 submitBtn.disabled = false;
