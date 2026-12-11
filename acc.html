@@ -189,17 +189,21 @@
           <input id="reset-email" type="email" autocomplete="email" placeholder="dein.name@gmail.com" class="glass-input" />
         </div>
         <p class="text-[11px] text-[var(--text-sub)]">
-          Schritt 1: Reset-Link anfordern. Schritt 2: Auf den Link in deiner Mail klicken, damit die Recovery-Session aktiv wird, und dann unten dein neues Passwort setzen.
+          Schritt 1: Reset-Link anfordern und über den Link aus der Mail zurückkehren. Schritt 2: Neues Passwort eingeben.
         </p>
       </div>
       <div id="reset-new-pw-fields" class="space-y-4">
         <div>
-          <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Neues Passwort (nach Klick auf Reset-Link)</label>
+          <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Neues Passwort</label>
           <input id="reset-password" type="password" minlength="6" autocomplete="new-password" placeholder="Neues Passwort eingeben" class="glass-input" />
         </div>
         <div>
           <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Neues Passwort bestätigen</label>
           <input id="reset-password-confirm" type="password" minlength="6" autocomplete="new-password" placeholder="Neues Passwort wiederholen" class="glass-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Reauth-Code (optional, falls „Secure password change“ aktiv)</label>
+          <input id="reset-nonce" type="text" autocomplete="one-time-code" placeholder="Code aus der Reauth-Mail" class="glass-input" />
         </div>
       </div>
       <button id="btn-reset" type="submit" class="btn-primary">Reset-Link senden / Passwort setzen</button>
@@ -357,14 +361,15 @@
       const email = document.getElementById("reset-email").value.trim().toLowerCase();
       const pw = document.getElementById("reset-password").value;
       const pwConfirm = document.getElementById("reset-password-confirm").value;
+      const nonceInput = document.getElementById("reset-nonce");
+      const nonce = nonceInput ? nonceInput.value.trim() : "";
       const btn = document.getElementById("btn-reset");
 
       btn.disabled = true;
       btn.textContent = "Wird verarbeitet...";
 
       try {
-        // Neues Passwort setzen, wenn ein neues Passwort eingegeben wurde oder eine Session da ist
-        if (pw.length > 0 || pwConfirm.length > 0) {
+        if (pw.length > 0 || pwConfirm.length > 0 || nonce.length > 0) {
           if (!pw || pw.length < 6) {
             throw new Error("Das neue Passwort muss mindestens 6 Zeichen haben, bro.");
           }
@@ -377,15 +382,36 @@
             throw new Error("Keine aktive Reset-Session erkannt. Klick zuerst auf den Link aus deiner Reset-Mail, digger! 😢");
           }
 
-          const { error: updateErr } = await sb.auth.updateUser({ password: pw });
-          if (updateErr) {
-            if (updateErr.message.toLowerCase().includes("reauthentication")) {
-              throw new Error("Supabase verlangt eine frische Reauthentifizierung ('Secure password change'). Prüfe in Supabase Auth die Einstellung 'Secure password change' oder starte den Reset-Link neu. 😢");
-            }
-            throw new Error(updateErr.message);
+          const payload = { password: pw };
+          if (nonce) {
+            payload.nonce = nonce;
           }
 
-          showStatus("Neues Passwort wurde in Supabase gesetzt, digger! 😉", false);
+          const { error: updateErr } = await sb.auth.updateUser(payload);
+          if (updateErr) {
+            if (updateErr.message.toLowerCase().includes("reauthentication")) {
+              await sb.auth.reauthenticate().catch(() => {});
+              throw new Error("Reauth nötig ('Secure password change' ist an). Schalte es in Supabase Auth aus oder gib den Code aus der Reauth-Mail ein, digger! 😢");
+            }
+            throw new Error(`Update-Fehler (${updateErr.status ?? ""}): ${updateErr.message}`);
+          }
+
+          const { data: userData } = await sb.auth.getUser().catch(() => ({ data: null }));
+          const targetEmail = userData?.user?.email || email;
+
+          if (targetEmail) {
+            const { error: mailErr } = await sb.functions.invoke("send-password-changed-mail", {
+              body: { email: targetEmail }
+            });
+            if (mailErr) {
+              showStatus(`Passwort geändert, aber Bestätigungs-Mail hat gehakt: ${mailErr.message} 😢`, true);
+            } else {
+              showStatus(`Neues Passwort gesetzt & Bestätigungs-Mail an ${targetEmail} geschickt, digger! 😉`, false);
+            }
+          } else {
+            showStatus("Neues Passwort wurde in Supabase gesetzt, digger! 😉", false);
+          }
+
           document.getElementById("form-reset").reset();
           isRecoverySession = false;
           return;
@@ -395,6 +421,8 @@
           throw new Error("Bitte gib deine registrierte E-Mail-Adresse ein, bro.");
         }
 
+        await sb.auth.signOut().catch(() => {});
+
         const { error: resetErr } = await sb.auth.resetPasswordForEmail(email, {
           redirectTo: window.location.origin + window.location.pathname
         });
@@ -403,7 +431,7 @@
           throw new Error(resetErr.message);
         }
 
-        showStatus("Reset-Link wurde an deine E-Mail geschickt! Öffne den Link aus der Mail und setz dann unten dein neues Passwort, bro. 😉", false);
+        showStatus("Reset-Link wurde an deine E-Mail geschickt! Klick jetzt auf den Link in der Mail und setz dann unten dein neues Passwort, bro. 😉", false);
       } catch (err) {
         showStatus(`Fehler beim Resetten, digger: ${err.message} 😢`, true);
       } finally {
@@ -412,17 +440,14 @@
       }
     }
 
-    sb.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY" || (event === "SIGNED_IN" && session)) {
-        if (event === "PASSWORD_RECOVERY") {
-          isRecoverySession = true;
-          switchMode("reset");
-          showStatus("Reset-Link erkannt! Gib jetzt dein neues Passwort ein, digger. 😉", false);
-        }
+    sb.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") {
+        isRecoverySession = true;
+        switchMode("reset");
+        showStatus("Reset-Link erkannt! Gib jetzt dein neues Passwort ein, digger. 😉", false);
       }
     });
 
-    // Falls per PKCE (?code=...) oder Hash (#type=recovery) zurückgeleitet wurde
     (async function initAuthFromUrl() {
       const params = new URLSearchParams(window.location.search);
       const code = params.get("code");
