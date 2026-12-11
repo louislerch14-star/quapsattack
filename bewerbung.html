@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuapsAttack – Mitspieler Bewerbung</title>
+    <link rel="icon" type="image/jpeg" href="/unnamed.jpg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Supabase JS SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --bg-main: #0a0a12;
+            --glass-bg: rgba(20, 20, 35, 0.85);
+            --glass-border: rgba(255, 255, 255, 0.18);
+            --demo-box-bg: rgba(255, 255, 255, 0.04);
+            --demo-box-border: rgba(255, 255, 255, 0.1);
+            --demo-btn-bg: rgba(255, 255, 255, 0.14);
+            --demo-btn-border: rgba(255, 255, 255, 0.28);
+            --accent: #ef4444;
+            --accent-glow: rgba(239, 68, 68, 0.4);
+            --gold: #f5c518;
+            --cyan: #06b6d4;
+            --green: #10b981;
+            --text-main: #ffffff;
+            --text-sub: rgba(255, 255, 255, 0.72);
+        }
+
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            background-image:
+                radial-gradient(circle at 15% 20%, rgba(239, 68, 68, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 85% 80%, rgba(59, 130, 246, 0.14) 0%, transparent 45%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-bottom: 72px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Snow Canvas im Hintergrund */
+        #snow-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Pixelige Weihnachts-Lichterkette oben im Hintergrund */
+        .pixel-string-lights {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 46px;
+            pointer-events: none;
+            z-index: 2;
+            image-rendering: pixelated;
+            overflow: hidden;
+        }
+
+        .pixel-wire {
+            position: absolute;
+            top: 6px;
+            left: -4px;
+            right: -4px;
+            height: 3px;
+            background: repeating-linear-gradient(
+                90deg,
+                rgba(255, 255, 255, 0.16) 0px,
+                rgba(255, 255, 255, 0.16) 8px,
+                transparent 8px,
+                transparent 12px
+            );
+        }
+
+        .pixel-bulbs {
+            display: flex;
+            justify-content: space-around;
+            align-items: flex-start;
+            padding: 6px 12px 0;
+            gap: 8px;
+        }
+
+        .pixel-bulb {
+            width: 10px;
+            height: 14px;
+            position: relative;
+            image-rendering: pixelated;
+            box-shadow:
+                0 -3px 0 0 #3f3f46,
+                0 0 0 2px rgba(0, 0, 0, 0.65);
+            animation: pixelBlink 1.8s steps(2, end) infinite;
+        }
+
+        .pixel-bulb::after {
+            content: "";
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 3px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.65);
+        }
+
+        .pixel-bulb.c-red { background: #ef4444; color: #ef4444; animation-delay: 0s; }
+        .pixel-bulb.c-gold { background: #f5c518; color: #f5c518; animation-delay: 0.45s; }
+        .pixel-bulb.c-cyan { background: #06b6d4; color: #06b6d4; animation-delay: 0.9s; }
+        .pixel-bulb.c-green { background: #10b981; color: #10b981; animation-delay: 1.35s; }
+
+        @keyframes pixelBlink {
+            0%, 49% {
+                filter: brightness(1.25);
+                box-shadow:
+                    0 -3px 0 0 #3f3f46,
+                    0 0 0 2px rgba(0, 0, 0, 0.7),
+                    0 0 12px currentColor;
+            }
+            50%, 100% {
+                filter: brightness(0.45);
+                box-shadow:
+                    0 -3px 0 0 #3f3f46,
+                    0 0 0 2px rgba(0, 0, 0, 0.7),
+                    0 0 2px currentColor;
+            }
+        }
+
+        /* Inhalte über Hintergrund legen */
+        header, .hero, .main-grid, footer {
+            position: relative;
+            z-index: 5;
+        }
+
+        /* Header Navigation */
+        header {
+            width: 100%;
+            max-width: 1160px;
+            padding: 32px 20px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .brand {
+            font-size: 1.55rem;
+            font-weight: 900;
+            letter-spacing: -0.5px;
+            color: #fff;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand img {
+            width: 36px;
+            height: 36px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+        }
+
+        .brand span { color: var(--accent); }
+
+        .nav-links {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            background: var(--demo-btn-bg);
+            border: 1px solid var(--demo-btn-border);
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 0.84rem;
+            font-weight: 600;
+            backdrop-filter: blur(8px);
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.28);
+            transform: translateY(-1px);
+        }
+
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            margin: 26px 20px 30px;
+            max-width: 800px;
+        }
+
+        .hero h1 {
+            font-size: 2.7rem;
+            font-weight: 900;
+            margin-bottom: 14px;
+            line-height: 1.18;
+            letter-spacing: -0.8px;
+        }
+
+        .hero h1 span {
+            background: linear-gradient(135deg, #f5c518, #ff9900);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            color: var(--text-sub);
+            font-size: 1.05rem;
+            line-height: 1.65;
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 22px;
+        }
+
+        /* Main Container Grid */
+        .main-grid {
+            width: 100%;
+            max-width: 1160px;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1.25fr 0.85fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        @media (max-width: 900px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 2.1rem; }
+        }
+
+        /* Clean Glassmorphism Card */
+        .preview-glass {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            color: var(--text-main);
+            border-radius: 20px;
+            padding: 26px;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+            transition: transform 0.25s ease, border-color 0.25s ease;
+        }
+
+        .preview-glass:hover {
+            border-color: rgba(255, 255, 255, 0.32);
+        }
+
+        .preview-glass h2 {
+            font-size: 1.28rem;
+            font-weight: 700;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            border-bottom: 1px solid var(--demo-box-border);
+            padding-bottom: 12px;
+        }
+
+        .badge {
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(239, 68, 68, 0.18);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            color: #fca5a5;
+        }
+
+        .badge.gold {
+            background: rgba(245, 197, 24, 0.16);
+            border-color: rgba(245, 197, 24, 0.45);
+            color: var(--gold);
+        }
+
+        .demo-box {
+            background: var(--demo-box-bg);
+            border: 1px solid var(--demo-box-border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            transition: all 0.2s ease;
+            display: block;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .demo-box:last-child { margin-bottom: 0; }
+
+        .demo-box:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.24);
+        }
+
+        .demo-box .title { font-weight: 700; font-size: 0.94rem; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+        .demo-box .desc { font-size: 0.84rem; color: var(--text-sub); line-height: 1.45; }
+
+        /* Formular-Styling */
+        .app-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        @media (max-width: 600px) {
+            .form-row { grid-template-columns: 1fr; }
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .form-group label span.req {
+            color: var(--accent);
+            font-size: 0.8rem;
+        }
+
+        .form-control {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 12px;
+            padding: 12px 14px;
+            color: #fff;
+            font-size: 0.9rem;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.36);
+        }
+
+        .form-control:focus {
+            border-color: var(--gold);
+            background: rgba(255, 255, 255, 0.09);
+            box-shadow: 0 0 0 3px rgba(245, 197, 24, 0.15);
+        }
+
+        select.form-control option {
+            background: #141423;
+            color: #fff;
+        }
+
+        textarea.form-control {
+            min-height: 110px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 12px 14px;
+            cursor: pointer;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            margin-top: 3px;
+            accent-color: var(--accent);
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .checkbox-group span {
+            font-size: 0.82rem;
+            color: var(--text-sub);
+            line-height: 1.45;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 12px;
+            padding: 13px 22px;
+            font-weight: 700;
+            font-size: 0.94rem;
+            cursor: pointer;
+            box-shadow: 0 4px 20px var(--accent-glow);
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #dc2626;
+            transform: translateY(-2px);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--demo-btn-bg);
+            color: #fff;
+            border: 1px solid var(--demo-btn-border);
+            border-radius: 12px;
+            padding: 12px 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            transition: all 0.2s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.26);
+            transform: translateY(-2px);
+        }
+
+        /* Status Meldung nach Submit */
+        .status-banner {
+            display: none;
+            border-radius: 14px;
+            padding: 16px;
+            font-size: 0.88rem;
+            line-height: 1.5;
+            margin-top: 4px;
+        }
+
+        .status-banner.success {
+            display: block;
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            color: #a7f3d0;
+        }
+
+        .status-banner.error {
+            display: block;
+            background: rgba(239, 68, 68, 0.16);
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            color: #fecaca;
+        }
+
+        /* Runder AI-Button unten links */
+        .ai-corner-widget {
+            position: fixed;
+            bottom: 22px;
+            left: 22px;
+            z-index: 40;
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .ai-orb-btn {
+            width: 78px;
+            height: 78px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #1b1b30, #0d0d18);
+            border: 2px solid rgba(239, 68, 68, 0.65);
+            box-shadow:
+                0 10px 30px rgba(0, 0, 0, 0.65),
+                0 0 22px rgba(239, 68, 68, 0.35);
+            color: #fff;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            font-family: inherit;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+        }
+
+        .ai-orb-btn:hover {
+            transform: scale(1.06);
+            border-color: var(--gold);
+            box-shadow:
+                0 12px 34px rgba(0, 0, 0, 0.75),
+                0 0 24px rgba(245, 197, 24, 0.35);
+        }
+
+        .ai-orb-icon { font-size: 1.25rem; line-height: 1; }
+        .ai-orb-label { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.2px; color: #fff; }
+
+        .ai-panel {
+            width: min(370px, calc(100vw - 44px));
+            background: rgba(16, 16, 29, 0.94);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-radius: 18px;
+            padding: 16px;
+            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.78);
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .ai-panel.open {
+            display: flex;
+            animation: aiPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes aiPopIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .ai-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 8px;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .ai-close-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #fff;
+            border-radius: 8px;
+            padding: 3px 8px;
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
+
+        .ai-quick-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .ai-chip {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #fff;
+            padding: 5px 9px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.18s ease;
+        }
+
+        .ai-chip:hover { background: rgba(239, 68, 68, 0.24); }
+
+        .ai-chat-log {
+            background: rgba(8, 8, 15, 0.78);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 12px;
+            min-height: 110px;
+            max-height: 220px;
+            overflow-y: auto;
+            font-size: 0.84rem;
+            line-height: 1.55;
+            color: var(--text-sub);
+            white-space: pre-line;
+        }
+
+        .ai-chat-log strong { color: #fff; }
+
+        .ai-form { display: flex; gap: 8px; }
+
+        .ai-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 10px;
+            padding: 9px 12px;
+            color: #fff;
+            font-size: 0.84rem;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .ai-input:focus { border-color: var(--gold); }
+
+        .ai-send-btn {
+            background: var(--accent);
+            border: none;
+            border-radius: 10px;
+            padding: 9px 14px;
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.82rem;
+            cursor: pointer;
+        }
+
+        [data-reveal] {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.6s ease, transform 0.6s ease;
+        }
+
+        [data-reveal].revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        footer {
+            margin-top: 52px;
+            color: var(--text-sub);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Schnee Hintergrund -->
+    <canvas id="snow-canvas"></canvas>
+
+    <!-- Pixel Lichterkette -->
+    <div class="pixel-string-lights" aria-hidden="true">
+        <div class="pixel-wire"></div>
+        <div class="pixel-bulbs" id="pixel-bulbs"></div>
+    </div>
+
+    <!-- Header -->
+    <header>
+        <a href="/" class="brand">
+            <img src="/unnamed.jpg" alt="QuapsAttack Logo">
+            Quaps<span>Attack</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/" class="nav-btn">Startseite</a>
+            <a href="#bewerben" class="nav-btn">Bewerben</a>
+            <a href="#infos" class="nav-btn">Ablauf & Regeln</a>
+        </nav>
+    </header>
+
+    <!-- Hero -->
+    <section class="hero" data-reveal>
+        <h1>Werde Teil von <span>QuapsAttack</span></h1>
+        <p>
+            Du hast Bock auf unvergessliche Projekte, Base-Building, PvP-Action und eine aktive Community?
+            Schick uns jetzt deine Bewerbung – sie landet direkt auf unserem Team-Board!
+        </p>
+        <div class="hero-actions">
+            <a href="#bewerben" class="btn-primary">Jetzt Bewerbung ausfüllen</a>
+            <a href="#infos" class="btn-secondary">Wie läuft das Gespräch ab?</a>
+        </div>
+    </section>
+
+    <!-- Main Grid -->
+    <main class="main-grid">
+        <!-- Linke Spalte: Bewerbungsformular -->
+        <section class="preview-glass" id="bewerben" data-reveal>
+            <h2>
+                <span>Mitspieler Bewerbung</span>
+                <span class="badge">Season Open</span>
+            </h2>
+
+            <form class="app-form" id="applicationForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="mcName">Minecraft Ingame-Name <span class="req">*</span></label>
+                        <input type="text" id="mcName" class="form-control" placeholder="z.B. QuapsLP" required maxlength="32">
+                    </div>
+                    <div class="form-group">
+                        <label for="discordTag">Discord-Name <span class="req">*</span></label>
+                        <input type="text" id="discordTag" class="form-control" placeholder="z.B. quaps.de" required maxlength="40">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="age">Dein Alter <span class="req">*</span></label>
+                        <input type="number" id="age" class="form-control" placeholder="z.B. 17" min="12" max="99" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="playstyle">Spielstil / Fokus <span class="req">*</span></label>
+                        <select id="playstyle" class="form-control" required>
+                            <option value="Allrounder">Allrounder (Bauen, Farmen & Events)</option>
+                            <option value="Builder / Redstone">Builder / Redstone-Technik</option>
+                            <option value="PvP / Action">PvP / Fight-Action</option>
+                            <option value="Content Creator">Content Creator (Twitch / YouTube)</option>
+                            <option value="Community / RP">Community & Roleplay</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="socials">Twitch / YouTube / TikTok (optional)</label>
+                    <input type="text" id="socials" class="form-control" placeholder="Link zu deinem Kanal, falls du streamst oder Videos machst">
+                </div>
+
+                <div class="form-group">
+                    <label for="motivation">Warum passt du perfekt zu QuapsAttack? <span class="req">*</span></label>
+                    <textarea id="motivation" class="form-control" placeholder="Erzähl kurz etwas über dich, deine Online-Zeiten und warum du dabei sein willst..." required maxlength="1200"></textarea>
+                </div>
+
+                <label class="checkbox-group">
+                    <input type="checkbox" id="micCheck" required>
+                    <span>Ich besitze ein funktionierendes Mikrofon für Discord und bin bereit für ein kurzes Bewerbungsgespräch mit dem Team (z.B. mit Louis).</span>
+                </label>
+
+                <button type="submit" class="btn-primary" id="submitBtn">
+                    Bewerbung absenden & ins Team-Board laden
+                </button>
+
+                <div id="statusBanner" class="status-banner"></div>
+            </form>
+        </section>
+
+        <!-- Rechte Spalte: Infos & Ablauf -->
+        <aside class="preview-glass" id="infos" data-reveal>
+            <h2>
+                <span>Ablauf & Voraussetzungen</span>
+                <span class="badge gold">Direkt-Sync</span>
+            </h2>
+
+            <div class="demo-box">
+                <div class="title">1. Formular absenden</div>
+                <div class="desc">
+                    Deine Bewerbung wird automatisch als Karte in unser internes QuapsAttack-Kanban-Board eingetragen, sodass niemand untergeht.
+                </div>
+            </div>
+
+            <div class="demo-box">
+                <div class="title">2. Bewerbungsgespräch mit Louis & Team</div>
+                <div class="desc">
+                    Wenn deine Bewerbung überzeugt, melden wir uns auf Discord bei dir für einen entspannten 10-Minuten-Talk.
+                </div>
+            </div>
+
+            <div class="demo-box">
+                <div class="title">3. Fairplay & Aktivität</div>
+                <div class="desc">
+                    Kein Griefing ohne Absprache, keine Cheats/X-Ray und respektvoller Umgang miteinander – Content & Spaß stehen an erster Stelle.
+                </div>
+            </div>
+
+            <div class="demo-box">
+                <div class="title">4. Whitelist & Start</div>
+                <div class="desc">
+                    Nach dem Gespräch bekommst du direkt deine Discord-Rolle, die Server-IP und wirst auf die Whitelist gesetzt.
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        © 2026 QuapsAttack • Bewerbungsportal • Powered by Supabase
+    </footer>
+
+    <!-- AI Helper Widget unten links -->
+    <div class="ai-corner-widget">
+        <button class="ai-orb-btn" id="aiToggleBtn" aria-label="Bewerbungs-Hilfe öffnen">
+            <span class="ai-orb-icon">❄️</span>
+            <span class="ai-orb-label">HILFE</span>
+        </button>
+
+        <div class="ai-panel" id="aiPanel">
+            <div class="ai-panel-header">
+                <span>QuapsAttack Bewerbungs-Guide</span>
+                <button class="ai-close-btn" id="aiCloseBtn">✕</button>
+            </div>
+            <div class="ai-quick-actions">
+                <button class="ai-chip" data-q="gespraech">Wie läuft das Gespräch?</button>
+                <button class="ai-chip" data-q="dauer">Wie lange dauert die Antwort?</button>
+                <button class="ai-chip" data-q="streaming">Muss ich streamen?</button>
+            </div>
+            <div class="ai-chat-log" id="aiChatLog">
+                <strong>System:</strong> Hey! Stell mir kurz eine Frage zur Bewerbung oder klick oben auf einen Tipp.
+            </div>
+            <form class="ai-form" id="aiForm">
+                <input type="text" class="ai-input" id="aiInput" placeholder="Frage stellen...">
+                <button type="submit" class="ai-send-btn">OK</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. SUPABASE INITIALISIERUNG
+        // ==========================================
+        const SUPABASE_URL = 'https://xibaufkxapezpuvszpxf.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhpYmF1Zmt4YXBlenB1dnN6cHhmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjEwNzUsImV4cCI6MjEwMzkzNzA3NX0.Tv3IKj95iBsGy5TGTosb7mMT-d_sySuu7QZ4RpNhB5E';
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // Standard-Assignee & Creator ID aus deinem Beispiel (Louis)
+        const DEFAULT_REVIEWER_ID = '5d55f61d-975c-4d8a-bc93-6ed14feacc5e';
+
+        // ==========================================
+        // 2. BEWERBUNG DIREKT IN KANBAN_TASKS LADEN
+        // ==========================================
+        const applicationForm = document.getElementById('applicationForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const statusBanner = document.getElementById('statusBanner');
+
+        applicationForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const mcName = document.getElementById('mcName').value.trim();
+            const discordTag = document.getElementById('discordTag').value.trim();
+            const age = document.getElementById('age').value.trim();
+            const playstyle = document.getElementById('playstyle').value;
+            const socials = document.getElementById('socials').value.trim();
+            const motivation = document.getElementById('motivation').value.trim();
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Wird ins Team-Board übertragen...';
+            statusBanner.className = 'status-banner';
+            statusBanner.style.display = 'none';
+
+            // Titel & Beschreibung passend für euer Kanban-Board formatieren
+            const taskTitle = `Bewerbung: ${mcName} (${discordTag}) im Gespräch mit Louis prüfen`;
+            const taskDescription = [
+                `🎮 Minecraft: ${mcName}`,
+                `💬 Discord: ${discordTag}`,
+                `🎂 Alter: ${age} Jahre`,
+                `⚔️ Spielstil: ${playstyle}`,
+                socials ? `📺 Kanal/Socials: ${socials}` : null,
+                ``,
+                `📝 Motivation:`,
+                motivation
+            ].filter(Boolean).join('\n');
+
+            try {
+                // Direkter Insert in eure bestehende Tabelle "kanban_tasks"
+                const { error } = await supabaseClient
+                    .from('kanban_tasks')
+                    .insert([
+                        {
+                            title: taskTitle,
+                            description: taskDescription,
+                            status: 'todo',
+                            assignee_id: DEFAULT_REVIEWER_ID,
+                            priority: 'normal',
+                            creator_id: DEFAULT_REVIEWER_ID,
+                            position: 0
+                        }
+                    ]);
+
+                if (error) throw error;
+
+                // Optional: Falls du die zweite Tabelle angelegt hast, speichern wir es dort auch noch sauber weg
+                await supabaseClient
+                    .from('quapsattack_applications')
+                    .insert([{
+                        minecraft_name: mcName,
+                        discord_tag: discordTag,
+                        age: parseInt(age, 10),
+                        playstyle: playstyle,
+                        motivation: motivation,
+                        streaming_links: socials || null
+                    }])
+                    .then(() => {})
+                    .catch(() => {});
+
+                statusBanner.textContent = `✅ Stark, ${mcName}! Deine Bewerbung wurde direkt auf unser QuapsAttack-Kanban-Board geladen. Behalte deinen Discord (${discordTag}) im Blick!`;
+                statusBanner.className = 'status-banner success';
+                applicationForm.reset();
+            } catch (err) {
+                console.error('Supabase Insert Fehler:', err);
+                statusBanner.textContent = `❌ Fehler beim Senden: ${err.message || 'Bitte prüfe die Supabase RLS-Policy für kanban_tasks.'}`;
+                statusBanner.className = 'status-banner error';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Bewerbung absenden & ins Team-Board laden';
+            }
+        });
+
+        // ==========================================
+        // 3. PIXEL-LICHTERKETTE & SCHNEE ANIMATION
+        // ==========================================
+        const bulbsContainer = document.getElementById('pixel-bulbs');
+        const colors = ['c-red', 'c-gold', 'c-cyan', 'c-green'];
+        const bulbCount = Math.max(24, Math.floor(window.innerWidth / 44));
+        for (let i = 0; i < bulbCount; i++) {
+            const bulb = document.createElement('div');
+            bulb.className = `pixel-bulb ${colors[i % colors.length]}`;
+            bulbsContainer.appendChild(bulb);
+        }
+
+        const canvas = document.getElementById('snow-canvas');
+        const ctx = canvas.getContext('2d');
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
+
+        const flakes = Array.from({ length: 75 }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: Math.random() * 2.4 + 0.8,
+            d: Math.random() * 0.8 + 0.35,
+            drift: (Math.random() - 0.5) * 0.4
+        }));
+
+        function drawSnow() {
+            ctx.clearRect(0, 0, width, height);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+            ctx.beginPath();
+            for (const f of flakes) {
+                ctx.moveTo(f.x, f.y);
+                ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                f.y += f.d;
+                f.x += f.drift;
+                if (f.y > height) { f.y = -5; f.x = Math.random() * width; }
+                if (f.x > width) f.x = 0;
+                if (f.x < 0) f.x = width;
+            }
+            ctx.fill();
+            requestAnimationFrame(drawSnow);
+        }
+        drawSnow();
+
+        // ==========================================
+        // 4. SCROLL REVEAL & AI HELPER WIDGET
+        // ==========================================
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) entry.target.classList.add('revealed');
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('[data-reveal]').forEach(el => observer.observe(el));
+
+        const aiToggleBtn = document.getElementById('aiToggleBtn');
+        const aiCloseBtn = document.getElementById('aiCloseBtn');
+        const aiPanel = document.getElementById('aiPanel');
+        const aiChatLog = document.getElementById('aiChatLog');
+        const aiForm = document.getElementById('aiForm');
+        const aiInput = document.getElementById('aiInput');
+
+        aiToggleBtn.addEventListener('click', () => aiPanel.classList.toggle('open'));
+        aiCloseBtn.addEventListener('click', () => aiPanel.classList.remove('open'));
+
+        const faqAnswers = {
+            gespraech: 'Das Gespräch dauert ca. 10 Minuten auf Discord mit Louis & dem Team. Wir wollen nur schauen, ob der Vibe passt!',
+            dauer: 'Da deine Bewerbung direkt auf unserem Kanban-Board landet, melden wir uns meistens innerhalb von 1–3 Tagen per Discord.',
+            streaming: 'Nein, Streaming ist kein Muss! Aktive Spieler, gute Builder und Leute mit coolen Ideen sind genauso willkommen.'
+        };
+
+        document.querySelectorAll('.ai-chip').forEach(chip => {
+            chip.addEventListener('click', () => {
+                const key = chip.getAttribute('data-q');
+                aiChatLog.innerHTML = `<strong>Guide:</strong> ${faqAnswers[key]}`;
+            });
+        });
+
+        aiForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const q = aiInput.value.trim().toLowerCase();
+            if (!q) return;
+            let reply = 'Trag einfach deinen Minecraft- und Discord-Namen ein – wir melden uns dann direkt bei dir!';
+            if (q.includes('alter') || q.includes('alt')) reply = 'Du solltest mindestens 12–14 Jahre alt sein und dich vernünftig verhalten können.';
+            else if (q.includes('discord')) reply = 'Achte darauf, deinen genauen Discord-Benutzernamen einzutragen, damit wir dich adden können!';
+            else if (q.includes('stream') || q.includes('youtube') || q.includes('twitch')) reply = faqAnswers.streaming;
+            aiChatLog.innerHTML = `<strong>Du:</strong> ${aiInput.value}\n\n<strong>Guide:</strong> ${reply}`;
+            aiInput.value = '';
+        });
+    </script>
+</body>
+</html>
