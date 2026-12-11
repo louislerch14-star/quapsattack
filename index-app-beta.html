@@ -4750,9 +4750,9 @@ an.
         if (text.toLowerCase() === '/snow') { onToggleSnow?.(); return; }
 
         if (/^@quapssi\b/i.test(text) && !editingMsg && rooms.find((r) => r.id === activeRoomId)?.is_group) {
-          const { error: qErr } = await supabase.from('chat_messages').insert({ room_id: activeRoomId, sender_id: currentUser.id, content: text });
+          const { data: qRow, error: qErr } = await supabase.from('chat_messages').insert({ room_id: activeRoomId, sender_id: currentUser.id, content: text }).select('id').single();
           if (qErr) { onToast('Senden fehlgeschlagen: ' + qErr.message); return; }
-          onAwardXp?.(4);
+          onAwardXp?.('chat_message', qRow?.id);
           onToast('✦ QuapsSI denkt nach…');
           try {
             const out = await quapsSiChatReply(text.replace(/^@quapssi\s*/i, ''), messages, profilesMap, currentUser.id, currentProfile);
@@ -4779,17 +4779,17 @@ an.
         const currentReplyId = replyToMsg?.id || null;
         setReplyToMsg(null);
 
-        const { error } = await supabase.from('chat_messages').insert({
+        const { data: sentRow, error } = await supabase.from('chat_messages').insert({
           room_id: activeRoomId,
           sender_id: currentUser.id,
           content: text,
           ...(currentReplyId ? { reply_to_id: currentReplyId } : {})
-        });
+        }).select('id').single();
         if (error) {
           soundEngine.play('error_alert');
           onToast('Senden fehlgeschlagen: ' + error.message);
         } else {
-          onAwardXp?.(4);
+          onAwardXp?.('chat_message', sentRow?.id);
         }
       };
 
@@ -5672,7 +5672,7 @@ an.
         setTitle('');
         setDesc('');
         soundEngine.play('upload_success');
-        onAwardXp?.(8);
+        onAwardXp?.('kanban_create', data?.id);
         onToast('Kanban-Aufgabe erstellt.');
       };
 
@@ -5680,7 +5680,7 @@ an.
         setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status: nextStatus } : t)));
         const { error } = await supabase.from('kanban_tasks').update({ status: nextStatus }).eq('id', taskId);
         if (error) onToast('Status-Update fehlgeschlagen: ' + error.message);
-        else if (nextStatus === 'done') onAwardXp?.(10);
+        else if (nextStatus === 'done') onAwardXp?.('kanban_done', taskId);
       };
 
       const deleteTask = async (taskId) => {
@@ -5980,7 +5980,7 @@ an.
           setTitle('');
           setDescription('');
           setInvitedIds([]);
-          onAwardXp?.(12);
+          onAwardXp?.('calendar_create', data?.id);
           onToast('Termin gespeichert.');
         }
       };
@@ -6342,7 +6342,7 @@ an.
           setMediaUrl('');
           setTextContent('');
           setSelectedFile(null);
-          onAwardXp?.(10);
+          onAwardXp?.('vault_upload', data?.id);
           onToast('Im Tresor gespeichert.');
         } catch (err) {
           soundEngine.play('error_alert');
@@ -6370,10 +6370,9 @@ an.
               media_url: up.finalUrl,
               uploader_id: currentUser.id
             });
-            if (!error && data) setItems((prev) => [data, ...prev]);
+            if (!error && data) { setItems((prev) => [data, ...prev]); onAwardXp?.('vault_upload', data.id); }
           }
           soundEngine.play('upload_success');
-          onAwardXp?.(10);
           onToast(`${files.length} Datei(en) in den Tresor gelegt.`);
         } catch (err) {
           onToast('Drop-Upload fehlgeschlagen: ' + err.message);
@@ -6601,7 +6600,7 @@ an.
           setIncludePoll(false);
           setPollQuestion('');
           setPollOpts(['', '']);
-          onAwardXp?.(10);
+          onAwardXp?.('pinboard_post', data?.id);
           onToast('An der Pinnwand veröffentlicht.');
         }
       };
@@ -6650,7 +6649,7 @@ an.
         setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, replies: nextReplies } : p)));
         await supabase.from('pinboard_posts').update({ replies: nextReplies }).eq('id', post.id);
         soundEngine.play('pinboard_reply');
-        onAwardXp?.(4);
+        onAwardXp?.('pinboard_reply');
       };
 
       const handleDeletePost = async (id) => {
@@ -7548,55 +7547,60 @@ an.
 
     const hh = React.createElement;
 
-    const QH_KEY = (u) => `quaps_hub_v1_${u}`;
-
-    const QH_DEFAULT = { coins: 0, owned: [], equip: {}, actions: 0, claimed: '', streak: 0, last: '', notes: '', queue: [], seen: 0 };
-
+    // Coins/Shop/XP liegen serverseitig (Supabase). Lokal nur Notizen & Jukebox-Queue.
+    const QH_KEY = (u) => `quaps_hub_v2_${u}`;
+    const QH_DEFAULT = { notes: '', queue: [] };
     const dayStr = (d = new Date()) => d.toISOString().slice(0, 10);
-
-    function qhLoad(u) { try { return { ...QH_DEFAULT, ...JSON.parse(localStorage.getItem(QH_KEY(u)) || '{}') }; } catch { return { ...QH_DEFAULT }; } }
-
-    function qhSave(u, s) { try { localStorage.setItem(QH_KEY(u), JSON.stringify(s)); window.dispatchEvent(new CustomEvent('quaps-hub-update')); } catch {} }
-
-    function quapsAddCoins(u, n) {
-
-      const s = qhLoad(u); const today = dayStr();
-
-      if (s.last !== today) {
-
-        s.streak = s.last === dayStr(new Date(Date.now() - 864e5)) ? s.streak + 1 : 1;
-
-        s.last = today; s.actions = 0; s.coins += 5 * Math.min(s.streak, 7);
-
-      }
-
-      s.coins += Math.max(0, Math.round(n)); s.actions += 1; qhSave(u, s);
-
+    const QH_REMOTE_DEFAULT = { loaded: false, coins: 0, owned: [], qty: {}, equip: {}, streak: 0, best_streak: 0, actions_today: 0, kinds_today: 0, quest_claimed: false, boosts: [], xp_today: 0, coins_today: 0 };
+    let QH_REMOTE = { ...QH_REMOTE_DEFAULT };
+    let QH_COSMETICS = {};
+    let SHOP = [];
+    const QH_ERR = {
+      NOT_ENOUGH_COINS: 'Nicht genug QuapsCoins.', LEVEL_TOO_LOW: 'Dein Level ist dafür noch zu niedrig.',
+      STREAK_TOO_LOW: 'Dafür brauchst du einen längeren Streak-Rekord.', ALREADY_OWNED: 'Das besitzt du bereits.',
+      SOLD_OUT: 'Ausverkauft.', BOOST_ACTIVE: 'Ein Boost dieser Art läuft bereits.', MAX_STACK: 'Dein Vorrat ist voll.',
+      ITEM_NOT_FOUND: 'Artikel nicht gefunden.', NOT_OWNED: 'Du besitzt diesen Artikel nicht.', NOT_EQUIPPABLE: 'Nicht ausrüstbar.',
+      QUEST_NOT_READY: 'Quest noch nicht erfüllt (5 Aktionen in mind. 3 Bereichen).', QUEST_CLAIMED: 'Heute schon abgeholt.',
+      NOT_AUTHENTICATED: 'Bitte neu einloggen.'
+    };
+    function qhErr(e) { const m = String((e && e.message) || e); const k = Object.keys(QH_ERR).find((x) => m.includes(x)); return k ? QH_ERR[k] : 'Fehler: ' + m; }
+    function qhLoad(u) {
+      let local = {};
+      try { local = JSON.parse(localStorage.getItem(QH_KEY(u)) || '{}'); } catch {}
+      return { ...QH_DEFAULT, notes: String(local.notes || ''), queue: Array.isArray(local.queue) ? local.queue : [], ...QH_REMOTE };
     }
-
-    const SHOP = [
-
-      { id: 'b_owl', type: 'badge', label: '🦉 Nachteule', price: 50 },
-
-      { id: 'b_voice', type: 'badge', label: '🎙️ Voice-Legende', price: 120 },
-
-      { id: 'b_vault', type: 'badge', label: '🗄️ Tresor-Meister', price: 120 },
-
-      { id: 't_cmd', type: 'title', label: 'Titel: Kommandant', price: 80 },
-
-      { id: 'a_cyan', type: 'accent', label: 'Akzent Cyan', price: 60, value: '#06b6d4' },
-
-      { id: 'a_violet', type: 'accent', label: 'Akzent Violett', price: 60, value: '#8b5cf6' },
-
-      { id: 'a_lime', type: 'accent', label: 'Akzent Lime', price: 60, value: '#84cc16' },
-
-      { id: 'f_gold', type: 'frame', label: 'Profilrahmen Gold', price: 90, value: '#f5c518' },
-
-      { id: 'f_neon', type: 'frame', label: 'Profilrahmen Neon', price: 90, value: '#22d3ee' },
-
-      { id: 'j_synth', type: 'jukebox', label: '🎹 Jukebox: Synthwave-Preset', price: 70 }
-
-    ];
+    function qhSave(u, s) {
+      try { localStorage.setItem(QH_KEY(u), JSON.stringify({ notes: s.notes || '', queue: s.queue || [] })); } catch {}
+      window.dispatchEvent(new CustomEvent('quaps-hub-update'));
+    }
+    function applyQuapsEquip(s) {
+      const acc = SHOP.find((i) => i.id === s.equip?.accent);
+      if (acc && acc.value) document.documentElement.style.setProperty('--accent', acc.value);
+    }
+    async function qhRefresh() {
+      const [st, items, cos] = await Promise.all([
+        supabase.rpc('get_hub_state'),
+        supabase.from('shop_items').select('*').order('sort_order'),
+        supabase.from('user_cosmetics').select('*')
+      ]);
+      if (st.error) throw st.error;
+      if (items.data) SHOP = items.data;
+      if (cos.data) { QH_COSMETICS = {}; cos.data.forEach((c) => { QH_COSMETICS[c.user_id] = c; }); }
+      const d = st.data || {};
+      QH_REMOTE = { loaded: true, coins: d.coins || 0, owned: d.owned || [], qty: d.qty || {}, equip: d.equip || {}, streak: d.streak || 0, best_streak: d.best_streak || 0,
+        actions_today: d.actions_today || 0, kinds_today: d.kinds_today || 0, quest_claimed: !!d.quest_claimed, boosts: d.boosts || [], xp_today: d.xp_today || 0, coins_today: d.coins_today || 0 };
+      applyQuapsEquip(QH_REMOTE);
+      window.dispatchEvent(new CustomEvent('quaps-hub-update'));
+      return QH_REMOTE;
+    }
+    // Belohnung anfragen – der Server prüft, ob die Aktion wirklich stattfand (Cooldown, Limits, Verifikation)
+    async function quapsReward(action, ref) {
+      try {
+        const { data, error } = await supabase.rpc('award_activity', { p_action: action, p_ref: ref == null ? null : String(ref) });
+        if (error) return null;
+        return data;
+      } catch { return null; }
+    }
 
     const JUKE_PRESETS = [
 
@@ -7606,13 +7610,6 @@ an.
 
     ];
 
-    function applyQuapsEquip(s) {
-
-      const acc = SHOP.find((i) => i.id === s.equip?.accent);
-
-      if (acc) document.documentElement.style.setProperty('--accent', acc.value);
-
-    }
 
 
 
@@ -7878,20 +7875,19 @@ an.
 
       const addQ = (tr) => upd((s) => ({ ...s, queue: [...s.queue, tr] }));
 
-      const buy = (it) => {
-
-        if (st.owned.includes(it.id)) return; if (st.coins < it.price) { onToast('Nicht genug QuapsCoins.'); return; }
-
-        upd((s) => ({ ...s, coins: s.coins - it.price, owned: [...s.owned, it.id] })); onToast(`Gekauft: ${it.label}`);
-
-        if (it.type === 'jukebox') JUKE_PRESETS.forEach(addQ);
-
+      const lock = useRef(false);
+      const reload = async () => { await qhRefresh(); setSt(qhLoad(uid)); };
+      const rpc = async (fn, args) => {
+        if (lock.current) return null; lock.current = true;
+        try { const { data, error } = await supabase.rpc(fn, args); if (error) throw error; await reload(); return data || {}; }
+        catch (err) { onToast(qhErr(err)); return null; }
+        finally { lock.current = false; }
       };
-
-      const equip = (it) => upd((s) => { const n = { ...s, equip: { ...s.equip, [it.type]: it.id } }; applyQuapsEquip(n); return n; });
-
-      const claim = () => { if (st.actions < 5 || st.claimed === dayStr()) return; upd((s) => ({ ...s, coins: s.coins + 25, claimed: dayStr() })); onToast('Tages-Quest abgeschlossen: +25 🪙'); };
-
+      useEffect(() => { reload().catch((err) => onToast('Shop konnte nicht geladen werden: ' + (err.message || err))); }, [uid]);
+      const buy = async (it) => { const r = await rpc('buy_item', { p_item_id: it.id }); if (!r) return; if (it.type === 'jukebox') JUKE_PRESETS.forEach(addQ); onToast(`Gekauft: ${it.label}`); };
+      const equip = async (it) => { await rpc('equip_item', { p_item_id: it.id }); };
+      const unequip = async (type) => { await rpc('unequip_item', { p_type: type }); };
+      const claim = async () => { const r = await rpc('claim_daily_quest', {}); if (r) onToast(`Tages-Quest abgeschlossen: +${r.coins} 🪙`); };
       const splitGoal = async () => {
 
         if (!goal.trim()) return; setBusy(true);
@@ -7920,6 +7916,37 @@ an.
 
       const lp = getLevelProgress(currentProfile.xp || 0);
 
+      const shopCard = (it) => {
+        const isCons = it.type === 'consumable' || it.type === 'boost';
+        const own = st.owned.includes(it.id); const qty = (st.qty && st.qty[it.id]) || 0;
+        const left = it.stock == null ? null : Math.max(0, it.stock - (it.sold || 0));
+        const lvlOk = lp.level >= (it.min_level || 1); const stOk = (st.best_streak || 0) >= (it.min_best_streak || 0);
+        const boostOn = it.type === 'boost' && (st.boosts || []).some((b) => b.kind === it.effect && new Date(b.expires_at) > now);
+        const eq = st.equip[it.type] === it.id;
+        const meta = [it.min_level > 1 ? `Ab Level ${it.min_level}` : '', it.min_best_streak > 0 ? `Streak-Rekord ${it.min_best_streak}+` : '', left != null ? `Nur noch ${left}` : '', it.type === 'consumable' && qty ? `Vorrat: ${qty}` : ''].filter(Boolean).join(' · ');
+        let action;
+        if (own && !isCons) {
+          if (['accent', 'frame', 'title'].includes(it.type)) {
+            action = hh('button', { type: 'button', className: eq ? 'btn-primary' : 'btn-secondary', style: { fontSize: 11 }, onClick: () => (eq ? (it.type === 'accent' ? null : unequip(it.type)) : equip(it)) }, eq ? (it.type === 'accent' ? 'Aktiv' : 'Aktiv · ablegen') : 'Ausrüsten');
+          } else action = hh('span', { style: { color: 'var(--status-green)' } }, '✓ Freigeschaltet');
+        } else {
+          const label = left === 0 ? 'Ausverkauft' : !lvlOk ? `🔒 Level ${it.min_level}` : !stOk ? `🔒 Streak ${it.min_best_streak}` : boostOn ? '⚡ Läuft bereits' : `🪙 ${it.price} kaufen`;
+          const blocked = left === 0 || !lvlOk || !stOk || boostOn || st.coins < it.price;
+          action = hh('button', { type: 'button', className: 'btn-secondary', style: { fontSize: 11, opacity: blocked ? 0.55 : 1 }, disabled: blocked, onClick: () => buy(it) }, label);
+        }
+        return hh('div', { key: it.id, className: 'nested-box', style: { padding: 9, fontSize: 12, display: 'flex', flexDirection: 'column', gap: 5 } },
+          hh('div', null, it.label),
+          it.description ? hh('div', { style: { fontSize: 11, color: 'var(--text-muted)' } }, it.description) : null,
+          meta ? hh('div', { style: { fontSize: 10.5, color: 'var(--text-muted)' } }, meta) : null,
+          action);
+      };
+      const shopGrid = () => {
+        const groups = [['badge', '🏅 Abzeichen'], ['title', '🎖️ Titel'], ['accent', '🎨 Akzentfarben'], ['frame', '🖼️ Profilrahmen'], ['jukebox', '🎵 Jukebox'], ['boost', '⚡ Boosts (24h)'], ['consumable', '🧊 Verbrauchsgüter']];
+        return hh('div', { style: { gridColumn: '1 / -1' } }, Box('CREW-SHOP',
+          SHOP.length ? null : hh('div', { style: { fontSize: 12 } }, 'Shop wird geladen…'),
+          ...groups.map(([type, label]) => { const its = SHOP.filter((i) => i.type === type); if (!its.length) return null;
+            return hh('div', { key: type, style: { display: 'flex', flexDirection: 'column', gap: 6 } }, hh('div', { style: { fontSize: 11, fontWeight: 700, color: 'var(--text-muted)' } }, label), hh('div', { className: 'qh-grid' }, its.map(shopCard))); })));
+      };
       const Box = (t, ...c) => hh('div', { className: 'nested-box', style: { padding: 12, display: 'flex', flexDirection: 'column', gap: 7 } }, hh('div', { style: { fontSize: 11, fontWeight: 700, color: 'var(--text-muted)' } }, t), ...c);
 
       const tabs = [['dash', '🏠 Dashboard'], ['prog', '🪙 Coins & Shop'], ['rank', '🏆 Leaderboard'], ['juke', '🎵 Jukebox'], ['tools', '🧰 Tools']];
@@ -7952,15 +7979,15 @@ an.
 
           Box('PROFILKARTE', hh('div', { style: { height: 50, borderRadius: 10, background: 'linear-gradient(135deg,var(--accent),#3b82f6)' } }),
 
-            hh('div', { style: { border: `3px solid ${frame?.value || 'transparent'}`, borderRadius: 12, padding: 8 } }, hh('strong', null, currentProfile.username || 'Du'), hh('div', { style: { fontSize: 11, color: 'var(--text-muted)' } }, `${title ? 'Kommandant · ' : ''}${currentProfile.role || 'Mitglied'} · Lv.${lp.level} · ${currentProfile.xp || 0} XP`), hh('div', { style: { height: 6, background: 'rgba(255,255,255,.1)', borderRadius: 9, marginTop: 6 } }, hh('div', { style: { height: 6, width: lp.pct + '%', background: 'var(--accent)', borderRadius: 9 } })),
+            hh('div', { style: { border: `3px solid ${frame?.value || 'transparent'}`, borderRadius: 12, padding: 8 } }, hh('strong', null, currentProfile.username || 'Du'), hh('div', { style: { fontSize: 11, color: 'var(--text-muted)' } }, `${title ? (title.value || title.label) + ' · ' : ''}${currentProfile.role || 'Mitglied'} · Lv.${lp.level} · ${currentProfile.xp || 0} XP`), hh('div', { style: { height: 6, background: 'rgba(255,255,255,.1)', borderRadius: 9, marginTop: 6 } }, hh('div', { style: { height: 6, width: lp.pct + '%', background: 'var(--accent)', borderRadius: 9 } })),
 
               hh('div', { style: { marginTop: 6, fontSize: 13 } }, SHOP.filter((i) => i.type === 'badge' && st.owned.includes(i.id)).map((i) => hh('span', { key: i.id, style: { marginRight: 6 } }, i.label))))),
 
-          Box('TAGES-QUEST & STREAK', hh('div', { style: { fontSize: 12 } }, `🔥 Streak: ${st.streak} Tage`), hh('div', { style: { fontSize: 12 } }, `Mach 5 Aktionen (Chat, Aufgaben, Voice…): ${Math.min(st.actions, 5)}/5`), hh('button', { type: 'button', className: 'btn-primary', disabled: st.actions < 5 || st.claimed === dayStr(), onClick: claim }, st.claimed === dayStr() ? 'Abgeholt ✓' : '+25 🪙 abholen')),
+          Box('TAGES-QUEST & STREAK', hh('div', { style: { fontSize: 12 } }, `🔥 Streak: ${st.streak} Tage`), hh('div', { style: { fontSize: 12 } }, `5 Aktionen in mind. 3 Bereichen (Chat, Aufgaben, Tresor…): ${Math.min(st.actions_today, 5)}/5 · Bereiche ${Math.min(st.kinds_today, 3)}/3`), hh('div', { style: { fontSize: 11, color: 'var(--text-muted)' } }, `Heute verdient: ${st.xp_today} XP · ${st.coins_today} 🪙`), (st.boosts || []).length ? hh('div', { style: { fontSize: 11 } }, '⚡ Aktiv: ' + st.boosts.map((b) => `${b.kind === 'xp_boost' ? 'XP' : 'Coin'}-Boost bis ${new Date(b.expires_at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`).join(', ')) : null, hh('button', { type: 'button', className: 'btn-primary', disabled: st.actions_today < 5 || st.kinds_today < 3 || st.quest_claimed, onClick: claim }, st.quest_claimed ? 'Abgeholt ✓' : '+25 🪙 abholen')),
 
-          hh('div', { style: { gridColumn: '1 / -1' } }, Box('CREW-SHOP', hh('div', { className: 'qh-grid' }, SHOP.map((it) => { const own = st.owned.includes(it.id); const eq = st.equip[it.type] === it.id; return hh('div', { key: it.id, className: 'nested-box', style: { padding: 9, fontSize: 12, display: 'flex', flexDirection: 'column', gap: 5 } }, it.label, own ? (['accent', 'frame', 'title'].includes(it.type) ? hh('button', { type: 'button', className: eq ? 'btn-primary' : 'btn-secondary', style: { fontSize: 11 }, onClick: () => equip(it) }, eq ? 'Aktiv' : 'Ausrüsten') : hh('span', { style: { color: 'var(--status-green)' } }, '✓ Freigeschaltet')) : hh('button', { type: 'button', className: 'btn-secondary', style: { fontSize: 11 }, onClick: () => buy(it) }, `🪙 ${it.price} kaufen`)); }))))),
+          shopGrid()),
 
-        tab === 'rank' && Box('SQUAD-LEADERBOARD', board.map((p, i) => hh('div', { key: p.id, style: { display: 'flex', gap: 8, fontSize: 13, alignItems: 'center', padding: '4px 0' } }, hh('span', { style: { width: 26 } }, ['🥇', '🥈', '🥉'][i] || `#${i + 1}`), hh('strong', { style: { flex: 1 } }, p.username), hh('span', { className: 'badge-gold' }, `Lv.${calcLevelFromXp(p.xp || 0)}`), hh('span', { style: { width: 80, textAlign: 'right', color: 'var(--text-muted)' } }, `${p.xp || 0} XP`)))),
+        tab === 'rank' && Box('SQUAD-LEADERBOARD', board.map((p, i) => hh('div', { key: p.id, style: { display: 'flex', gap: 8, fontSize: 13, alignItems: 'center', padding: '4px 0' } }, hh('span', { style: { width: 26 } }, ['🥇', '🥈', '🥉'][i] || `#${i + 1}`), hh('span', { style: { flex: 1, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' } }, (() => { const c = QH_COSMETICS[p.id] || {}; const fr = SHOP.find((i) => i.id === c.equip?.frame); const ti = SHOP.find((i) => i.id === c.equip?.title); const bd = (c.badges || []).map((id) => SHOP.find((i) => i.id === id)?.label?.split(' ')[0]).filter(Boolean).join(' '); return [hh('strong', { key: 'n', style: { border: `2px solid ${fr?.value || 'transparent'}`, borderRadius: 8, padding: '1px 6px' } }, p.username), ti ? hh('span', { key: 't', style: { fontSize: 11, color: 'var(--text-muted)' } }, ti.value || ti.label) : null, bd ? hh('span', { key: 'b', style: { fontSize: 12 } }, bd) : null]; })()), hh('span', { className: 'badge-gold' }, `Lv.${calcLevelFromXp(p.xp || 0)}`), hh('span', { style: { width: 80, textAlign: 'right', color: 'var(--text-muted)' } }, `${p.xp || 0} XP`)))),
 
         tab === 'juke' && hh('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
 
@@ -7972,7 +7999,7 @@ an.
 
           Box('AUS DEM TRESOR (MP3/Audio)', vaultAudio.length ? vaultAudio.map((v) => hh('button', { key: v.id, type: 'button', className: 'btn-secondary', style: { fontSize: 12, textAlign: 'left' }, onClick: () => addQ({ name: v.title || v.name || 'Tresor-Track', url: v.media_url }) }, `+ ${v.title || v.name || v.media_url.split('/').pop()}`)) : hh('div', { style: { fontSize: 12 } }, 'Keine Audio-Dateien im Tresor.')),
 
-          st.owned.includes('j_synth') ? null : hh('div', { style: { fontSize: 11, color: 'var(--text-muted)' } }, 'Radio-Presets (Lo-Fi/Synthwave) gibt es im Crew-Shop.')),
+          st.owned.includes('j_synth') ? hh('button', { type: 'button', className: 'btn-secondary', style: { fontSize: 12 }, onClick: () => { const have = new Set((st.queue || []).map((t) => t.url)); JUKE_PRESETS.filter((p) => !have.has(p.url)).forEach(addQ); } }, '📻 Radio-Presets zur Warteschlange') : hh('div', { style: { fontSize: 11, color: 'var(--text-muted)' } }, 'Radio-Presets (Lo-Fi/Synthwave) gibt es im Crew-Shop.')),
 
         tab === 'tools' && hh('div', { className: 'qh-grid' },
 
@@ -8028,7 +8055,14 @@ an.
 
       useEffect(() => {
         soundEngine.setUserId(currentUser.id);
-        applyQuapsEquip(qhLoad(currentUser.id));
+        qhRefresh()
+          .then(() => supabase.rpc('claim_daily_login'))
+          .then(({ data }) => {
+            if (data && data.bonus > 0) onToast(`🔥 Streak ${data.streak}: +${data.bonus} 🪙 Tagesbonus`);
+            if (data && data.freeze_used) onToast('🧊 Dein Streak-Freeze hat deine Serie gerettet.');
+            return qhRefresh();
+          })
+          .catch(() => {});
         const onSplit = (e) => setSplitNav(e.detail || null);
         window.addEventListener('quaps-split', onSplit);
         return () => window.removeEventListener('quaps-split', onSplit);
@@ -8080,31 +8114,23 @@ an.
         }
       };
 
-      const awardXp = async (amount) => {
-        const me = profilesMap[currentUser.id];
-        if (!me || !amount) return;
-        if (amount > 0) quapsAddCoins(currentUser.id, Math.ceil(amount / 2));
-        const nextXp = Math.max(0, Number(me.xp || 0) + Number(amount));
-        const nextLevel = calcLevelFromXp(nextXp);
-        const prevLevel = calcLevelFromXp(me.xp || 0);
-        setProfilesMap((prev) => ({
-          ...prev,
-          [currentUser.id]: { ...me, xp: nextXp, level: nextLevel }
-        }));
-        if (nextLevel > prevLevel) {
+      // XP/Coins werden NUR vom Server vergeben (verifiziert, mit Cooldown & Tageslimits)
+      const awardXp = async (action, ref = null) => {
+        if (typeof action !== 'string') return;
+        const res = await quapsReward(action, ref);
+        if (!res || !res.ok) return;
+        setProfilesMap((prev) => (prev[currentUser.id] ? { ...prev, [currentUser.id]: { ...prev[currentUser.id], xp: res.total_xp, level: res.level } } : prev));
+        if (res.level > res.old_level) {
           soundEngine.play('easter_egg');
-          onToast(`🎉 Level Up! Du bist jetzt Squad-Level ${nextLevel}!`);
+          onToast(`🎉 Level Up! Du bist jetzt Squad-Level ${res.level}!`);
         }
-        try {
-          await supabase.from('profiles').update({ xp: nextXp, level: nextLevel }).eq('id', currentUser.id);
-        } catch {}
+        qhRefresh().catch(() => {});
       };
-
       // Aktive Minuten im Voice-Channel belohnen XP
       useEffect(() => {
         if (callState?.status === 'connected') {
           voiceMinutesTimerRef.current = setInterval(() => {
-            awardXp(5);
+            awardXp('voice_minute');
           }, 60000);
         } else if (voiceMinutesTimerRef.current) {
           clearInterval(voiceMinutesTimerRef.current);
