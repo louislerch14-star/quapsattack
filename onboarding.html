@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Onboarding -  QuapsAttack</title>
+    <title>Onboarding - QuapsAttack</title>
     <link rel="icon" type="image/jpeg" href="/unnamed.jpg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -283,24 +283,6 @@
             padding-bottom: 12px;
         }
 
-        .badge {
-            font-size: 0.72rem;
-            font-weight: 800;
-            text-transform: uppercase;
-            letter-spacing: 0.6px;
-            padding: 4px 10px;
-            border-radius: 999px;
-            background: rgba(239, 68, 68, 0.18);
-            border: 1px solid rgba(239, 68, 68, 0.45);
-            color: #fca5a5;
-        }
-
-        .badge.gold {
-            background: rgba(245, 197, 24, 0.16);
-            border-color: rgba(245, 197, 24, 0.45);
-            color: var(--gold);
-        }
-
         .demo-box {
             background: var(--demo-box-bg);
             border: 1px solid var(--demo-box-border);
@@ -448,29 +430,6 @@
             cursor: not-allowed;
         }
 
-        .btn-secondary {
-            background: var(--demo-btn-bg);
-            color: #fff;
-            border: 1px solid var(--demo-btn-border);
-            border-radius: 12px;
-            padding: 12px 20px;
-            font-weight: 600;
-            font-size: 0.9rem;
-            cursor: pointer;
-            backdrop-filter: blur(8px);
-            transition: all 0.2s ease;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-
-        .btn-secondary:hover {
-            background: rgba(255, 255, 255, 0.26);
-            transform: translateY(-2px);
-        }
-
         /* Status Meldung nach Submit */
         .status-banner {
             display: none;
@@ -493,156 +452,6 @@
             background: rgba(239, 68, 68, 0.16);
             border: 1px solid rgba(239, 68, 68, 0.45);
             color: #fecaca;
-        }
-
-        /* Runder AI-Button unten links */
-        .ai-corner-widget {
-            position: fixed;
-            bottom: 22px;
-            left: 22px;
-            z-index: 40;
-            display: flex;
-            flex-direction: column-reverse;
-            align-items: flex-start;
-            gap: 12px;
-        }
-
-        .ai-orb-btn {
-            width: 78px;
-            height: 78px;
-            border-radius: 50%;
-            background: linear-gradient(145deg, #1b1b30, #0d0d18);
-            border: 2px solid rgba(239, 68, 68, 0.65);
-            box-shadow:
-                0 10px 30px rgba(0, 0, 0, 0.65),
-                0 0 22px rgba(239, 68, 68, 0.35);
-            color: #fff;
-            cursor: pointer;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 2px;
-            font-family: inherit;
-            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
-        }
-
-        .ai-orb-btn:hover {
-            transform: scale(1.06);
-            border-color: var(--gold);
-            box-shadow:
-                0 12px 34px rgba(0, 0, 0, 0.75),
-                0 0 24px rgba(245, 197, 24, 0.35);
-        }
-
-        .ai-orb-icon { font-size: 1.25rem; line-height: 1; }
-        .ai-orb-label { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.2px; color: #fff; }
-
-        .ai-panel {
-            width: min(370px, calc(100vw - 44px));
-            background: rgba(16, 16, 29, 0.94);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border-radius: 18px;
-            padding: 16px;
-            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.78);
-            display: none;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .ai-panel.open {
-            display: flex;
-            animation: aiPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        @keyframes aiPopIn {
-            from { opacity: 0; transform: translateY(10px) scale(0.97); }
-            to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        .ai-panel-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            padding-bottom: 8px;
-            font-size: 0.9rem;
-            font-weight: 700;
-        }
-
-        .ai-close-btn {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            color: #fff;
-            border-radius: 8px;
-            padding: 3px 8px;
-            font-size: 0.78rem;
-            cursor: pointer;
-        }
-
-        .ai-quick-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-        }
-
-        .ai-chip {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            color: #fff;
-            padding: 5px 9px;
-            border-radius: 8px;
-            font-size: 0.75rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background 0.18s ease;
-        }
-
-        .ai-chip:hover { background: rgba(239, 68, 68, 0.24); }
-
-        .ai-chat-log {
-            background: rgba(8, 8, 15, 0.78);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 12px;
-            padding: 12px;
-            min-height: 110px;
-            max-height: 220px;
-            overflow-y: auto;
-            font-size: 0.84rem;
-            line-height: 1.55;
-            color: var(--text-sub);
-            white-space: pre-line;
-        }
-
-        .ai-chat-log strong { color: #fff; }
-
-        .ai-form { display: flex; gap: 8px; }
-
-        .ai-input {
-            flex: 1;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 10px;
-            padding: 9px 12px;
-            color: #fff;
-            font-size: 0.84rem;
-            outline: none;
-            font-family: inherit;
-        }
-
-        .ai-input:focus { border-color: var(--gold); }
-
-        .ai-send-btn {
-            background: var(--accent);
-            border: none;
-            border-radius: 10px;
-            padding: 9px 14px;
-            color: #fff;
-            font-weight: 700;
-            font-size: 0.82rem;
-            cursor: pointer;
         }
 
         [data-reveal] {
@@ -704,7 +513,6 @@
         <section class="preview-glass" id="bewerben" data-reveal>
             <h2>
                 <span>Mitspieler Bewerbung</span>
-                
             </h2>
 
             <form class="app-form" id="applicationForm">
@@ -735,8 +543,6 @@
                     </div>
                 </div>
 
-                
-
                 <div class="form-group">
                     <label for="motivation">Warum passt du perfekt zu QuapsAttack? <span class="req">*</span></label>
                     <textarea id="motivation" class="form-control" placeholder="Erzähl kurz etwas über dich, deine Online-Zeiten und warum du dabei sein willst..." required maxlength="1200"></textarea>
@@ -759,7 +565,6 @@
         <aside class="preview-glass" id="infos" data-reveal>
             <h2>
                 <span>Ablauf & Voraussetzungen</span>
-                
             </h2>
 
             <div class="demo-box">
@@ -769,9 +574,11 @@
                 </div>
             </div>
 
-           
-
-          
+            <div class="demo-box">
+                <div class="title">2. Gespräch & Rückmeldung</div>
+                <div class="desc">
+                    Unser Management (Louis & Giorgio) bekommt direkt Bescheid und meldet sich über Discord bei dir.
+                </div>
             </div>
         </aside>
     </main>
@@ -781,21 +588,58 @@
         © 2026 QuapsAttack • Bewerbungsportal • Powered by Supabase
     </footer>
 
-    <!-- AI Helper Widget unten links -->
-    
     <script>
         // ==========================================
-        // 1. SUPABASE INITIALISIERUNG
+        // 1. SUPABASE & MAIL KONFIGURATION
         // ==========================================
         const SUPABASE_URL = 'https://xibaufkxapezpuvszpxf.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhpYmF1Zmt4YXBlenB1dnN6cHhmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzNjEwNzUsImV4cCI6MjEwMzkzNzA3NX0.Tv3IKj95iBsGy5TGTosb7mMT-d_sySuu7QZ4RpNhB5E';
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        // Standard-Assignee & Creator ID aus deinem Beispiel (Louis)
+        // Standard-Assignee & Creator ID (Louis)
         const DEFAULT_REVIEWER_ID = '5d55f61d-975c-4d8a-bc93-6ed14feacc5e';
 
+        // E-Mail Empfänger
+        const PRIMARY_EMAIL = 'managment@quapsattack.airbusfan.de';
+        const CC_EMAIL = 'giorgio@quapsattack.airbusfan.de';
+
+        // Hilfsfunktion: Mail über Supabase Edge Function + FormSubmit Fallback senden
+        async function sendNotificationEmail(payload) {
+            // 1. Versuch: Supabase Edge Function "send-application-email"
+            const { error: fnError } = await supabaseClient.functions.invoke('send-application-email', {
+                body: payload
+            });
+
+            if (!fnError) return true;
+
+            // 2. Fallback: Direkter Versand über FormSubmit AJAX API an beide Adressen
+            const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(PRIMARY_EMAIL)}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    _cc: CC_EMAIL,
+                    _subject: `Neue QuapsAttack Bewerbung: ${payload.mcName} (${payload.discordTag})`,
+                    _template: 'table',
+                    _captcha: 'false',
+                    Minecraft_Name: payload.mcName,
+                    Discord_Name: payload.discordTag,
+                    Alter: `${payload.age} Jahre`,
+                    Spielstil: payload.playstyle,
+                    Motivation: payload.motivation
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error('E-Mail-Versand fehlgeschlagen');
+            }
+            return true;
+        }
+
         // ==========================================
-        // 2. BEWERBUNG DIREKT IN KANBAN_TASKS LADEN
+        // 2. BEWERBUNG IN KANBAN_TASKS + MAIL SENDEN
         // ==========================================
         const applicationForm = document.getElementById('applicationForm');
         const submitBtn = document.getElementById('submitBtn');
@@ -808,29 +652,26 @@
             const discordTag = document.getElementById('discordTag').value.trim();
             const age = document.getElementById('age').value.trim();
             const playstyle = document.getElementById('playstyle').value;
-            const socials = document.getElementById('socials').value.trim();
             const motivation = document.getElementById('motivation').value.trim();
 
             submitBtn.disabled = true;
-            submitBtn.textContent = 'Wird ins Team-Board übertragen...';
+            submitBtn.textContent = 'Wird gesendet...';
             statusBanner.className = 'status-banner';
             statusBanner.style.display = 'none';
 
-            // Titel & Beschreibung passend für euer Kanban-Board formatieren
             const taskTitle = `Bewerbung: ${mcName} (${discordTag})`;
             const taskDescription = [
                 `🎮 Minecraft: ${mcName}`,
                 `💬 Discord: ${discordTag}`,
                 `🎂 Alter: ${age} Jahre`,
                 `⚔️ Spielstil: ${playstyle}`,
-                socials ? `📺 Kanal/Socials: ${socials}` : null,
                 ``,
                 `📝 Motivation:`,
                 motivation
-            ].filter(Boolean).join('\n');
+            ].join('\n');
 
             try {
-                // Direkter Insert in eure bestehende Tabelle "kanban_tasks"
+                // 1. Direkter Insert in "kanban_tasks"
                 const { error } = await supabaseClient
                     .from('kanban_tasks')
                     .insert([
@@ -847,7 +688,7 @@
 
                 if (error) throw error;
 
-                // Optional: Falls du die zweite Tabelle angelegt hast, speichern wir es dort auch noch sauber weg
+                // 2. Optionales Backup in quapsattack_applications
                 await supabaseClient
                     .from('quapsattack_applications')
                     .insert([{
@@ -855,22 +696,30 @@
                         discord_tag: discordTag,
                         age: parseInt(age, 10),
                         playstyle: playstyle,
-                        motivation: motivation,
-                        streaming_links: socials || null
+                        motivation: motivation
                     }])
                     .then(() => {})
                     .catch(() => {});
 
-                statusBanner.textContent = `✅ Stark, ${mcName}! Deine Bewerbung wurde direkt zum Management geschickt. Behalte dein Discord (${discordTag}) im Blick!`;
+                // 3. E-Mail an managment@quapsattack.airbusfan.de & giorgio@quapsattack.airbusfan.de
+                await sendNotificationEmail({
+                    mcName,
+                    discordTag,
+                    age,
+                    playstyle,
+                    motivation
+                });
+
+                statusBanner.textContent = `✅ Stark, ${mcName}! Deine Bewerbung wurde direkt ins Team-Board eingetragen und per Mail an das Management geschickt. Behalte dein Discord (${discordTag}) im Blick!`;
                 statusBanner.className = 'status-banner success';
                 applicationForm.reset();
             } catch (err) {
-                console.error('Supabase Insert Fehler:', err);
+                console.error('Fehler beim Bewerbungs-Submit:', err);
                 statusBanner.textContent = `❌ Fehler beim Senden: ${err.message || 'Bitte prüfe die Supabase RLS-Policy für kanban_tasks.'}`;
                 statusBanner.className = 'status-banner error';
             } finally {
                 submitBtn.disabled = false;
-                submitBtn.textContent = 'Bewerbung absenden & ins Team Board laden';
+                submitBtn.textContent = 'Bewerbung absenden';
             }
         });
 
@@ -923,7 +772,7 @@
         drawSnow();
 
         // ==========================================
-        // 4. SCROLL REVEAL & AI HELPER WIDGET
+        // 4. SCROLL REVEAL
         // ==========================================
         const observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
@@ -932,41 +781,6 @@
         }, { threshold: 0.1 });
 
         document.querySelectorAll('[data-reveal]').forEach(el => observer.observe(el));
-
-        const aiToggleBtn = document.getElementById('aiToggleBtn');
-        const aiCloseBtn = document.getElementById('aiCloseBtn');
-        const aiPanel = document.getElementById('aiPanel');
-        const aiChatLog = document.getElementById('aiChatLog');
-        const aiForm = document.getElementById('aiForm');
-        const aiInput = document.getElementById('aiInput');
-
-        aiToggleBtn.addEventListener('click', () => aiPanel.classList.toggle('open'));
-        aiCloseBtn.addEventListener('click', () => aiPanel.classList.remove('open'));
-
-        const faqAnswers = {
-            gespraech: 'Das Gespräch dauert ca. 10 Minuten auf Discord mit Louis & dem Team. Wir wollen nur schauen, ob der Vibe passt!',
-            dauer: 'Da deine Bewerbung direkt auf unserem Kanban-Board landet, melden wir uns meistens innerhalb von 1–3 Tagen per Discord.',
-            streaming: 'Nein, Streaming ist kein Muss! Aktive Spieler, gute Builder und Leute mit coolen Ideen sind genauso willkommen.'
-        };
-
-        document.querySelectorAll('.ai-chip').forEach(chip => {
-            chip.addEventListener('click', () => {
-                const key = chip.getAttribute('data-q');
-                aiChatLog.innerHTML = `<strong>Guide:</strong> ${faqAnswers[key]}`;
-            });
-        });
-
-        aiForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const q = aiInput.value.trim().toLowerCase();
-            if (!q) return;
-            let reply = 'Trag einfach deinen Minecraft- und Discord-Namen ein – wir melden uns dann direkt bei dir!';
-            if (q.includes('alter') || q.includes('alt')) reply = 'Du solltest mindestens 12–14 Jahre alt sein und dich vernünftig verhalten können.';
-            else if (q.includes('discord')) reply = 'Achte darauf, deinen genauen Discord-Benutzernamen einzutragen, damit wir dich adden können!';
-            else if (q.includes('stream') || q.includes('youtube') || q.includes('twitch')) reply = faqAnswers.streaming;
-            aiChatLog.innerHTML = `<strong>Du:</strong> ${aiInput.value}\n\n<strong>Guide:</strong> ${reply}`;
-            aiInput.value = '';
-        });
     </script>
 </body>
 </html>
