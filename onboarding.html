@@ -735,10 +735,7 @@
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="socials">Twitch / YouTube / TikTok (optional)</label>
-                    <input type="text" id="socials" class="form-control" placeholder="Link zu deinem Kanal, falls du streamst oder Videos machst">
-                </div>
+                
 
                 <div class="form-group">
                     <label for="motivation">Warum passt du perfekt zu QuapsAttack? <span class="req">*</span></label>
@@ -820,7 +817,7 @@
             statusBanner.style.display = 'none';
 
             // Titel & Beschreibung passend für euer Kanban-Board formatieren
-            const taskTitle = `Bewerbung: ${mcName} (${discordTag}) im Gespräch mit Louis prüfen`;
+            const taskTitle = `Bewerbung: ${mcName} (${discordTag})`;
             const taskDescription = [
                 `🎮 Minecraft: ${mcName}`,
                 `💬 Discord: ${discordTag}`,
@@ -864,7 +861,7 @@
                     .then(() => {})
                     .catch(() => {});
 
-                statusBanner.textContent = `✅ Stark, ${mcName}! Deine Bewerbung wurde direkt auf unser QuapsAttack-Kanban-Board geladen. Behalte deinen Discord (${discordTag}) im Blick!`;
+                statusBanner.textContent = `✅ Stark, ${mcName}! Deine Bewerbung wurde direkt zum Management geschickt. Behalte dein Discord (${discordTag}) im Blick!`;
                 statusBanner.className = 'status-banner success';
                 applicationForm.reset();
             } catch (err) {
@@ -873,7 +870,7 @@
                 statusBanner.className = 'status-banner error';
             } finally {
                 submitBtn.disabled = false;
-                submitBtn.textContent = 'Bewerbung absenden & ins Team-Board laden';
+                submitBtn.textContent = 'Bewerbung absenden & ins Team Board laden';
             }
         });
 
