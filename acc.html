@@ -189,12 +189,12 @@
           <input id="reset-email" type="email" autocomplete="email" placeholder="dein.name@gmail.com" class="glass-input" />
         </div>
         <p class="text-[11px] text-[var(--text-sub)]">
-          Du bekommst einen Reset-Link an deine echte E-Mail geschickt. Wenn du schon über den Reset-Link auf der Seite bist, kannst du direkt unten ein neues Passwort setzen.
+          Schritt 1: Reset-Link anfordern. Schritt 2: Auf den Link in deiner Mail klicken, damit die Recovery-Session aktiv wird, und dann unten dein neues Passwort setzen.
         </p>
       </div>
       <div id="reset-new-pw-fields" class="space-y-4">
         <div>
-          <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Neues Passwort (bei aktivem Reset-Link)</label>
+          <label class="block text-xs font-medium text-[var(--text-sub)] mb-1">Neues Passwort (nach Klick auf Reset-Link)</label>
           <input id="reset-password" type="password" minlength="6" autocomplete="new-password" placeholder="Neues Passwort eingeben" class="glass-input" />
         </div>
         <div>
@@ -206,8 +206,6 @@
     </form>
 
     <p id="status-msg" class="text-xs mt-4 text-center hidden"></p>
-
-   
   </div>
 
   <script>
@@ -290,7 +288,6 @@
       btn.textContent = "Wird angelegt & gesendet...";
 
       try {
-        // 1. Prüfen, ob die gewünschte QuapsAttack-Mail schon in user_mail_accounts vergeben ist
         const { data: existingAlias, error: checkErr } = await sb
           .from("user_mail_accounts")
           .select("quaps_email")
@@ -305,7 +302,6 @@
           return showStatus(`Die Adresse ${quapsEmail} ist schon vergeben, digger! Wähl einen anderen Namen. 😢`, true);
         }
 
-        // 2. Account in Supabase Auth anlegen
         const { data, error } = await sb.auth.signUp({
           email: email,
           password: pw,
@@ -319,7 +315,6 @@
           throw new Error(`Auth-Fehler (${error.status ?? ""}): ${error.message}`);
         }
 
-        // 3. Mapping in user_mail_accounts speichern
         const { error: dbErr } = await sb.from("user_mail_accounts").insert({
           user_id: data?.user?.id ?? null,
           real_email: email,
@@ -333,7 +328,6 @@
           throw new Error(`DB-Fehler: ${dbErr.message}`);
         }
 
-        // 4. Edge Function aufrufen
         const { error: fnError } = await sb.functions.invoke("send-quaps-mail", {
           body: {
             real_email: email,
@@ -369,16 +363,25 @@
       btn.textContent = "Wird verarbeitet...";
 
       try {
-        if (isRecoverySession || pw.length > 0) {
+        // Neues Passwort setzen, wenn ein neues Passwort eingegeben wurde oder eine Session da ist
+        if (pw.length > 0 || pwConfirm.length > 0) {
           if (!pw || pw.length < 6) {
-            throw new Error("Das neue Passwort muss mindestens 6 Zeichen haben.");
+            throw new Error("Das neue Passwort muss mindestens 6 Zeichen haben, bro.");
           }
           if (pw !== pwConfirm) {
-            throw new Error("Die neuen Passwörter passen nicht zusammen.");
+            throw new Error("Die neuen Passwörter passen nicht zusammen, digger.");
+          }
+
+          const { data: sessionData } = await sb.auth.getSession();
+          if (!sessionData?.session && !isRecoverySession) {
+            throw new Error("Keine aktive Reset-Session erkannt. Klick zuerst auf den Link aus deiner Reset-Mail, digger! 😢");
           }
 
           const { error: updateErr } = await sb.auth.updateUser({ password: pw });
           if (updateErr) {
+            if (updateErr.message.toLowerCase().includes("reauthentication")) {
+              throw new Error("Supabase verlangt eine frische Reauthentifizierung ('Secure password change'). Prüfe in Supabase Auth die Einstellung 'Secure password change' oder starte den Reset-Link neu. 😢");
+            }
             throw new Error(updateErr.message);
           }
 
@@ -389,7 +392,7 @@
         }
 
         if (!email || !isValidRealEmail(email)) {
-          throw new Error("Bitte gib deine registrierte E-Mail-Adresse ein.");
+          throw new Error("Bitte gib deine registrierte E-Mail-Adresse ein, bro.");
         }
 
         const { error: resetErr } = await sb.auth.resetPasswordForEmail(email, {
@@ -400,7 +403,7 @@
           throw new Error(resetErr.message);
         }
 
-        showStatus("Reset-Link wurde an deine E-Mail geschickt, bro! 😉", false);
+        showStatus("Reset-Link wurde an deine E-Mail geschickt! Öffne den Link aus der Mail und setz dann unten dein neues Passwort, bro. 😉", false);
       } catch (err) {
         showStatus(`Fehler beim Resetten, digger: ${err.message} 😢`, true);
       } finally {
@@ -409,13 +412,32 @@
       }
     }
 
-    sb.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY") {
-        isRecoverySession = true;
-        switchMode("reset");
-        showStatus("Reset-Link erkannt! Gib jetzt dein neues Passwort ein, digger. 😉", false);
+    sb.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" || (event === "SIGNED_IN" && session)) {
+        if (event === "PASSWORD_RECOVERY") {
+          isRecoverySession = true;
+          switchMode("reset");
+          showStatus("Reset-Link erkannt! Gib jetzt dein neues Passwort ein, digger. 😉", false);
+        }
       }
     });
+
+    // Falls per PKCE (?code=...) oder Hash (#type=recovery) zurückgeleitet wurde
+    (async function initAuthFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
+      if (code) {
+        const { error } = await sb.auth.exchangeCodeForSession(code);
+        if (!error) {
+          isRecoverySession = true;
+          switchMode("reset");
+          showStatus("Reset-Link verifiziert! Setz jetzt dein neues Passwort, digger. 😉", false);
+        }
+      } else if (window.location.hash.includes("type=recovery")) {
+        isRecoverySession = true;
+        switchMode("reset");
+      }
+    })();
   </script>
 </body>
 </html>
