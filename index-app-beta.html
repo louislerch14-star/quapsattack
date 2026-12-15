@@ -956,6 +956,19 @@
     .qh-canvas { flex: 1; min-height: 0; width: 100%; background: #0d0d1a; border: 1px solid var(--box-border); border-radius: var(--radius-box); touch-action: none; cursor: crosshair; }
     .content-area.qh-split { display: flex; gap: 12px; }
     .content-area.qh-split > * { flex: 1; min-width: 0; overflow: auto; }
+  
+    /* ===== Touch & Tablet-Optimierung ===== */
+    @media (pointer: coarse) {
+      button, .btn-primary, .btn-secondary, .btn-danger, .select-field, .input-field { min-height: 44px; }
+      input, textarea, select { font-size: 16px; } /* verhindert iOS-Zoom beim Fokussieren */
+    }
+    @media (max-width: 1024px) {
+      .kanban-grid { display: flex !important; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+      .kanban-grid > * { flex: 0 0 min(86%, 360px); scroll-snap-align: start; }
+    }
+    @media (max-width: 600px) {
+      .modal-content, .modal-card { max-width: 100vw !important; max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom)) !important; overflow-y: auto; }
+    }
   </style>
 </head>
 <body>
@@ -993,12 +1006,12 @@
 
     function calcLevelFromXp(xp) {
       const safeXp = Math.max(0, Number(xp || 0));
-      return Math.min(99, Math.max(1, Math.floor(Math.sqrt(safeXp / 25)) + 1));
+      return Math.min(99, Math.max(1, Math.floor((1 + Math.sqrt(1 + safeXp / 12.5)) / 2)));
     }
 
     function xpForLevel(level) {
       const lv = Math.max(1, Number(level || 1));
-      return (lv - 1) * (lv - 1) * 25;
+      return 50 * lv * (lv - 1);
     }
 
     function getLevelProgress(xp) {
@@ -5678,9 +5691,17 @@ an.
 
       const moveTaskStatus = async (taskId, nextStatus) => {
         setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status: nextStatus } : t)));
-        const { error } = await supabase.from('kanban_tasks').update({ status: nextStatus }).eq('id', taskId);
-        if (error) onToast('Status-Update fehlgeschlagen: ' + error.message);
-        else if (nextStatus === 'done') onAwardXp?.('kanban_done', taskId);
+        const prevTask = tasks.find((t) => t.id === taskId);
+        if (prevTask && (prevTask.status || 'todo') === nextStatus) return;
+        const patch = { status: nextStatus };
+        if (nextStatus === 'done') patch.done_at = new Date().toISOString();
+        const { error } = await supabase.from('kanban_tasks').update(patch).eq('id', taskId);
+        if (error) { onToast('Status-Update fehlgeschlagen: ' + error.message); loadTasks(); return; }
+        if (nextStatus === 'done') {
+          if (prevTask?.done_xp_awarded) onToast('✅ Erledigt – für diese Aufgabe wurde bereits XP vergeben.');
+          else { await onAwardXp?.('kanban_done', taskId); }
+          loadTasks(); // Server-Stand (done_xp_awarded) übernehmen
+        }
       };
 
       const deleteTask = async (taskId) => {
@@ -5782,6 +5803,11 @@ an.
                       task.priority === 'high' && React.createElement('span', { className: 'badge-red' }, 'HOCH')
                     ),
                     task.description && React.createElement('div', { style: { fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'pre-wrap' } }, task.description),
+                    col.id === 'done' && React.createElement('span', {
+                      className: task.done_xp_awarded ? 'badge-green' : 'badge-gold',
+                      style: { alignSelf: 'flex-start', fontSize: 10.5 },
+                      title: task.done_xp_awarded ? 'Für diese Aufgabe wurde schon XP vergeben' : 'XP werden beim nächsten Erledigt-Klick geprüft'
+                    }, task.done_xp_awarded ? '✨ XP vergeben' : '⏳ XP ausstehend'),
                     React.createElement(
                       'div',
                       { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 4, flexWrap: 'wrap' } },
@@ -5794,6 +5820,7 @@ an.
                       React.createElement(
                         'div',
                         { style: { display: 'flex', gap: 4 } },
+                        col.id !== 'done' && React.createElement('button', { type: 'button', className: 'btn-primary', style: { padding: '2px 9px', minHeight: 32, fontSize: 11 }, onClick: () => moveTaskStatus(task.id, 'done') }, '✓ Erledigt'),
                         col.id !== 'todo' && React.createElement(
                           'button',
                           { type: 'button', className: 'btn-secondary', style: { padding: '2px 7px', minHeight: 28, fontSize: 11 }, onClick: () => moveTaskStatus(task.id, col.id === 'done' ? 'in_progress' : 'todo') },
