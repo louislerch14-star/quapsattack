@@ -698,6 +698,14 @@
 
         <div class="demo-box">
           <div class="member-info">
+            <div class="name">Enno</div>
+            <div class="role">Management & Support</div>
+          </div>
+          <button class="demo-btn" onclick="copyEmail('enno@quapsattack.airbusfan.de')">enno@...</button>
+        </div>
+
+        <div class="demo-box">
+          <div class="member-info">
             <div class="name">Mika</div>
             <div class="role">Mitglied & Community</div>
           </div>
@@ -980,9 +988,9 @@
 
     function runMgmtAi(type) {
       if (type === "summary") {
-        setAiLog("<strong>📝 Management-Überblick:</strong>\n• <strong>Aktive Mails:</strong> management@, louis@, giorgio@, mika@, joschi@ und nils@ unter @quapsattack.airbusfan.de.\n• <strong>Bald verfügbar:</strong> Jonas und Lukas.\n• <strong>Antwortzeit:</strong> In der Regel innerhalb von 24 Stunden.");
+        setAiLog("<strong>📝 Management-Überblick:</strong>\n• <strong>Aktive Mails:</strong> management@, louis@, giorgio@, enno@, mika@, joschi@ und nils@ unter @quapsattack.airbusfan.de.\n• <strong>Bald verfügbar:</strong> Jonas und Lukas.\n• <strong>Antwortzeit:</strong> In der Regel innerhalb von 24 Stunden.");
       } else if (type === "mails") {
-        setAiLog("<strong>✉️ Aktive E-Mail-Adressen:</strong>\n• <strong>management@quapsattack.airbusfan.de</strong> (Governance & Business)\n• <strong>louis@quapsattack.airbusfan.de</strong> (Projektleitung außerhalb Game & Dev Web/App)\n• <strong>giorgio@quapsattack.airbusfan.de</strong> (Management, Support & Projektleitung)\n• <strong>mika@quapsattack.airbusfan.de</strong> (Mitglied & Community)\n• <strong>joschi@quapsattack.airbusfan.de</strong> (Mitglied & Community)\n• <strong>nils@quapsattack.airbusfan.de</strong> (Mitglied & Community)");
+        setAiLog("<strong>✉️ Aktive E-Mail-Adressen:</strong>\n• <strong>management@quapsattack.airbusfan.de</strong> (Governance & Business)\n• <strong>louis@quapsattack.airbusfan.de</strong> (Projektleitung außerhalb Game & Dev Web/App)\n• <strong>giorgio@quapsattack.airbusfan.de</strong> (Management, Support & Projektleitung)\n• <strong>enno@quapsattack.airbusfan.de</strong> (Management & Support)\n• <strong>mika@quapsattack.airbusfan.de</strong> (Mitglied & Community)\n• <strong>joschi@quapsattack.airbusfan.de</strong> (Mitglied & Community)\n• <strong>nils@quapsattack.airbusfan.de</strong> (Mitglied & Community)");
       } else if (type === "status") {
         setAiLog("<strong>📡 Status & FAQ:</strong>\n• <strong>Management Subdomain:</strong> Online\n• <strong>Mail Relay (ImprovMX):</strong> Active\n• <strong>Support-Antwort:</strong> Standardmäßig in 24 h (dringende Anliegen priorisiert).");
       }
@@ -999,8 +1007,8 @@
         setAiLog("<strong>👤 Louis:</strong> Projektleitung (außerhalb Game) & Dev (Web/App) – <strong>louis@quapsattack.airbusfan.de</strong>");
       } else if (lower.includes("giorgio")) {
         setAiLog("<strong>👤 Giorgio:</strong> Management & Support – <strong>giorgio@quapsattack.airbusfan.de</strong>");
-        else if (lower.includes("Enno")) {
-        setAiLog("<strong>👤 Enno:</strong> Management & Support – <strong>enno@quapsattack.airbusfan.de</strong>")
+      } else if (lower.includes("enno")) {
+        setAiLog("<strong>👤 Enno:</strong> Management & Support – <strong>enno@quapsattack.airbusfan.de</strong>");
       } else if (lower.includes("mika")) {
         setAiLog("<strong>👤 Mika:</strong> Mitglied & Community – <strong>mika@quapsattack.airbusfan.de</strong>");
       } else if (lower.includes("joschi")) {
