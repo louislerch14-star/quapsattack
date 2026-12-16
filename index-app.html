@@ -9,6 +9,9 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="QuapsAttack" />
+  <!-- Sicherheit: CSP (frame-ancestors/X-Frame-Options müssen zusätzlich als HTTP-Header gesetzt werden) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://xibaufkxapezpuvszpxf.supabase.co wss://xibaufkxapezpuvszpxf.supabase.co; frame-src https://www.youtube.com https://www.youtube-nocookie.com; manifest-src data:; object-src 'none'; base-uri 'none'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ef4444'/%3E%3Cstop offset='100%25' stop-color='%23f5c518'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='%230a0a12'/%3E%3Crect x='6' y='6' width='116' height='116' rx='24' fill='none' stroke='url(%23g)' stroke-width='5'/%3E%3Ctext x='64' y='84' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='900' font-size='70' fill='url(%23g)'%3EQ%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ef4444'/%3E%3Cstop offset='100%25' stop-color='%23f5c518'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='%230a0a12'/%3E%3Ctext x='90' y='118' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='900' font-size='98' fill='url(%23g)'%3EQ%3C/text%3E%3C/svg%3E" />
   <script>
@@ -37,7 +40,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
   <style>
     :root {
       --bg-base: #0a0a12;
@@ -1326,7 +1329,7 @@
       }
     });
 
-    const QUAPSSI_EMBEDDED_KEY = 'AQ.Ab8RN6JVWCruj939p7kk1tu7RYlC2hRYHTwu3r85aKRfvlYYGA';
+    // Gemini-Zugriff läuft ausschließlich über die Edge Function 'quapssi-proxy' (Key liegt nur als Server-Secret).
     const MAIN_GROUP_NAME = 'QuapsAttack Main Squad';
     const ACTIVITY_LOG_KEY = 'quaps_activity_log_v1';
 
@@ -1404,6 +1407,276 @@
       return null;
     }
 
+    // =========================================================================
+    // SICHERHEITS-HELFER: Upload-Validierung, sichere Medien-URLs, Signal-Filter
+    // =========================================================================
+    const MB = 1024 * 1024;
+    const IMAGE_MIMES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+    const AUDIO_MIMES = ['audio/webm', 'audio/ogg', 'audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/x-wav', 'audio/aac', 'audio/flac', 'audio/x-m4a'];
+    const VIDEO_MIMES = ['video/mp4', 'video/webm', 'video/quicktime'];
+    const DOC_MIMES = ['application/pdf', 'text/plain', 'text/csv', 'application/zip', 'application/json'];
+    const MIME_EXT = {
+      'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif',
+      'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/wav': 'wav',
+      'audio/x-wav': 'wav', 'audio/aac': 'aac', 'audio/flac': 'flac', 'audio/x-m4a': 'm4a',
+      'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov',
+      'application/pdf': 'pdf', 'text/plain': 'txt', 'text/csv': 'csv', 'application/zip': 'zip', 'application/json': 'json'
+    };
+    const UPLOAD_PROFILES = {
+      avatar: { maxBytes: 2 * MB, mimes: IMAGE_MIMES },
+      chat: { maxBytes: 25 * MB, mimes: [...IMAGE_MIMES, ...AUDIO_MIMES, ...VIDEO_MIMES, ...DOC_MIMES] },
+      vault: { maxBytes: 50 * MB, mimes: [...IMAGE_MIMES, ...AUDIO_MIMES, ...VIDEO_MIMES, ...DOC_MIMES] },
+      clip: { maxBytes: 400 * 1024, mimes: AUDIO_MIMES }
+    };
+    // Hinweis: file.type stammt vom Browser und ist fälschbar. Die verbindliche Prüfung
+    // erfolgt zusätzlich im Storage-Bucket (allowed_mime_types / file_size_limit, siehe SQL-Migration).
+    function validateUpload(file, profileName, mimeOverride) {
+      const prof = UPLOAD_PROFILES[profileName];
+      if (!file || !prof) throw new Error('Ungültige Datei.');
+      const mime = String(mimeOverride || file.type || '').split(';')[0].trim().toLowerCase();
+      if (!prof.mimes.includes(mime)) throw new Error('Dateityp nicht erlaubt' + (mime ? ` (${mime})` : '') + '.');
+      if (!(file.size > 0)) throw new Error('Datei ist leer.');
+      if (file.size > prof.maxBytes) throw new Error(`Datei zu groß (max. ${(prof.maxBytes / MB).toFixed(1)} MB).`);
+      return { mime, ext: MIME_EXT[mime] || 'bin' };
+    }
+
+    // Lädt ausschließlich in den Storage. Es gibt bewusst KEINEN data:-URL-Fallback mehr.
+    async function uploadUserFileToVault(file, profileName, pathPrefix, fileName, mimeOverride) {
+      const meta = validateUpload(file, profileName, mimeOverride);
+      const base = String(fileName || 'datei').replace(/\.[^.]*$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60) || 'datei';
+      const filePath = `${pathPrefix}/${Date.now()}_${base}.${meta.ext}`;
+      const { error } = await supabase.storage.from('vault').upload(filePath, file, {
+        contentType: meta.mime,
+        cacheControl: '3600',
+        upsert: false
+      });
+      if (error) throw new Error('Upload fehlgeschlagen: ' + error.message);
+      const { data } = supabase.storage.from('vault').getPublicUrl(filePath);
+      const url = sanitizeUrl(data?.publicUrl);
+      if (!url) throw new Error('Keine gültige Datei-URL erhalten.');
+      return url;
+    }
+
+    // Medien-URLs für src-Attribute: nur https:// – plus (Altbestand) data:-Bilder/-Audio mit erlaubtem MIME-Typ (kein SVG/HTML).
+    const LEGACY_DATA_MEDIA_RE = /^data:(?:image\/(?:png|jpeg|webp|gif)|audio\/(?:webm|ogg|mpeg|mp4|wav|x-wav|aac|flac));base64,[A-Za-z0-9+/=]+$/;
+    function safeMediaSrc(rawUrl) {
+      if (!rawUrl || typeof rawUrl !== 'string') return null;
+      const trimmed = rawUrl.trim();
+      if (/^data:/i.test(trimmed)) {
+        return trimmed.length <= 3000000 && LEGACY_DATA_MEDIA_RE.test(trimmed) ? trimmed : null;
+      }
+      if (trimmed.length > 2048) return null;
+      try {
+        const u = new URL(trimmed);
+        return u.protocol === 'https:' ? u.href : null;
+      } catch { return null; }
+    }
+
+    // Avatare dürfen nur auf Dateien im eigenen Storage zeigen (verhindert IP-Tracking über Fremd-URLs).
+    function normalizeAvatarUrl(next, current) {
+      const v = (next || '').trim();
+      if (!v) return null;
+      if (v === current) return v; // unverändert (inkl. Altbestand)
+      const s = safeMediaSrc(v);
+      if (!s || !s.startsWith(SUPABASE_URL + '/storage/v1/object/public/')) {
+        throw new Error('Profilbilder bitte direkt hochladen (externe URLs sind nicht erlaubt).');
+      }
+      return s;
+    }
+
+    const CLIP_DATA_RE = /^data:audio\/(?:webm|ogg|mpeg|mp4|wav|x-wav|aac|flac);base64,[A-Za-z0-9+/=]+$/;
+    function pickAudioDataEntries(obj) {
+      const out = {};
+      if (!obj || typeof obj !== 'object') return out;
+      for (const [k, v] of Object.entries(obj)) {
+        if (typeof k === 'string' && k.length <= 40 && v && typeof v.dataUrl === 'string' && v.dataUrl.length <= 700000 && CLIP_DATA_RE.test(v.dataUrl)) {
+          out[k] = { name: String(v.name || '').slice(0, 60), dataUrl: v.dataUrl };
+        }
+      }
+      return out;
+    }
+    function cleanStr(v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; }
+    function sanitizeSoundboardClip(clip) {
+      if (!clip || typeof clip !== 'object') return null;
+      const out = {
+        id: cleanStr(clip.id, 40),
+        label: cleanStr(clip.label, 40),
+        kind: typeof clip.kind === 'string' && /^[a-z0-9_-]{1,20}$/i.test(clip.kind) ? clip.kind : undefined
+      };
+      if (typeof clip.dataUrl === 'string' && clip.dataUrl.length <= 700000 && CLIP_DATA_RE.test(clip.dataUrl)) out.dataUrl = clip.dataUrl;
+      return out;
+    }
+    function pickSoundboardClips(arr) {
+      if (!Array.isArray(arr)) return [];
+      return arr.slice(0, 8).map(sanitizeSoundboardClip).filter((c) => c && c.dataUrl);
+    }
+
+    const YT_ID_RE = /^[A-Za-z0-9_-]{6,20}$/;
+    function sanitizeWtState(st) {
+      const out = {};
+      if (!st || typeof st !== 'object') return out;
+      if (typeof st.ytId === 'string') out.ytId = st.ytId === '' ? '' : (YT_ID_RE.test(st.ytId) ? st.ytId : '');
+      if (typeof st.url === 'string') {
+        const u = sanitizeUrl(st.url);
+        if (u && u.startsWith('https://')) out.url = u;
+      }
+      if (typeof st.isPlaying === 'boolean') out.isPlaying = st.isPlaying;
+      if (typeof st.currentTime === 'number' && isFinite(st.currentTime)) out.currentTime = Math.max(0, Math.min(86400, st.currentTime));
+      return out;
+    }
+
+    const WB_COLOR_RE = /^(?:#[0-9a-f]{3,8}|(?:rgb|hsl)a?\([0-9.,%\s/]+\))$/i;
+    function sanitizeWbOp(op) {
+      if (!op || typeof op !== 'object') return null;
+      if (!['pen', 'arrow', 'marker', 'img', 'clear'].includes(op.k)) return null;
+      const num = (v) => (typeof v === 'number' && isFinite(v) ? Math.max(-1, Math.min(2, v)) : 0);
+      const out = {
+        k: op.k,
+        c: typeof op.c === 'string' && WB_COLOR_RE.test(op.c) ? op.c : '#ffffff',
+        x1: num(op.x1), y1: num(op.y1), x2: num(op.x2), y2: num(op.y2)
+      };
+      if (typeof op.t === 'string') out.t = op.t.slice(0, 3);
+      if (op.k === 'img') {
+        const u = safeMediaSrc(op.u);
+        if (!u) return null;
+        out.u = u;
+      }
+      return out;
+    }
+
+    // ---- Realtime-Signalisierung: Absender-/Schema-Prüfung + Rate-Limits --------
+    // Grenzen: Supabase-Broadcast authentifiziert den Absender nicht pro Nachricht. Diese Prüfung
+    // ergänzt private Channels (Realtime-Authorization, siehe SQL) und fängt gefälschte/kaputte Payloads ab.
+    let QUAPS_PROFILES = {};
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const SIGNAL_TYPES = new Set([
+      'call-invite', 'call-accept', 'call-reject', 'call-join', 'call-leave', 'call-end', 'call-status',
+      'webrtc-offer', 'webrtc-answer', 'webrtc-ice', 'soundboard-play', 'voice-jingle',
+      'watch-together-sync', 'watch-together-reaction', 'wb-op', 'wb-snapshot', 'gift-received'
+    ]);
+    const _sigBuckets = new Map();
+    function sigRateOk(key, max, windowMs) {
+      const now = Date.now();
+      const b = _sigBuckets.get(key);
+      if (!b || now - b.start > windowMs) { _sigBuckets.set(key, { start: now, n: 1 }); return true; }
+      b.n += 1;
+      return b.n <= max;
+    }
+    function sanitizeSignal(raw, selfId, profiles) {
+      if (!raw || typeof raw !== 'object') return null;
+      const type = raw.type;
+      if (typeof type !== 'string' || !SIGNAL_TYPES.has(type)) return null;
+      const from = raw.fromUserId;
+      if (typeof from !== 'string' || !UUID_RE.test(from) || from === selfId) return null;
+      const sender = profiles && profiles[from];
+      if (!sender) return null; // unbekannter Absender
+      const roomId = typeof raw.roomId === 'string' ? raw.roomId.slice(0, 80) : '';
+      if (type !== 'gift-received' && !roomId) return null;
+      let target = null;
+      if (raw.targetUserId != null) {
+        if (typeof raw.targetUserId !== 'string' || !UUID_RE.test(raw.targetUserId)) return null;
+        target = raw.targetUserId;
+      }
+      const clean = {
+        type,
+        roomId,
+        fromUserId: from,
+        fromUsername: cleanStr(sender.username, 40) || 'Mitglied', // Name immer aus dem Profil, nie aus dem Payload
+        targetUserId: target
+      };
+      const rk = (suffix) => `${from}:${suffix}`;
+      switch (type) {
+        case 'call-invite':
+          if (!sigRateOk(rk('invite'), 5, 10000)) return null;
+          clean.roomName = cleanStr(raw.roomName, 80);
+          clean.isVideo = Boolean(raw.isVideo);
+          clean.isGroup = Boolean(raw.isGroup);
+          return clean;
+        case 'call-accept': case 'call-reject': case 'call-join': case 'call-leave': case 'call-end':
+          if (!sigRateOk(rk('callctl'), 20, 10000)) return null;
+          return clean;
+        case 'call-status':
+          if (!sigRateOk(rk('status'), 40, 5000)) return null;
+          clean.username = clean.fromUsername;
+          clean.muted = Boolean(raw.muted);
+          clean.camOff = Boolean(raw.camOff);
+          clean.screenSharing = Boolean(raw.screenSharing);
+          clean.speaking = Boolean(raw.speaking);
+          return clean;
+        case 'webrtc-offer': case 'webrtc-answer': {
+          if (!sigRateOk(rk('sdp'), 30, 10000)) return null;
+          const want = type === 'webrtc-offer' ? 'offer' : 'answer';
+          const sdp = raw.sdp;
+          if (!sdp || sdp.type !== want || typeof sdp.sdp !== 'string' || sdp.sdp.length > 100000 || !sdp.sdp.startsWith('v=0')) return null;
+          clean.sdp = { type: want, sdp: sdp.sdp };
+          return clean;
+        }
+        case 'webrtc-ice': {
+          if (!sigRateOk(rk('ice'), 300, 10000)) return null;
+          const c = raw.candidate;
+          if (!c || typeof c.candidate !== 'string' || c.candidate.length > 1024) return null;
+          clean.candidate = {
+            candidate: c.candidate,
+            sdpMid: typeof c.sdpMid === 'string' ? c.sdpMid.slice(0, 64) : null,
+            sdpMLineIndex: Number.isInteger(c.sdpMLineIndex) ? c.sdpMLineIndex : null
+          };
+          if (typeof c.usernameFragment === 'string') clean.candidate.usernameFragment = c.usernameFragment.slice(0, 64);
+          return clean;
+        }
+        case 'soundboard-play': {
+          if (!sigRateOk(rk('sb'), 1, 1200)) return null;
+          const clip = sanitizeSoundboardClip(raw.clip);
+          if (!clip) return null;
+          clean.clip = clip;
+          return clean;
+        }
+        case 'voice-jingle':
+          if (!sigRateOk(rk('jingle'), 1, 2000)) return null;
+          if (typeof raw.jingleId !== 'string' || !/^[a-z0-9_-]{1,40}$/i.test(raw.jingleId)) return null;
+          clean.jingleId = raw.jingleId;
+          return clean;
+        case 'watch-together-sync':
+          if (!sigRateOk(rk('wt'), 30, 5000)) return null;
+          clean.state = sanitizeWtState(raw.state);
+          return clean;
+        case 'watch-together-reaction':
+          if (!sigRateOk(rk('react'), 10, 3000)) return null;
+          if (typeof raw.emoji !== 'string' || raw.emoji.length === 0 || raw.emoji.length > 16) return null;
+          clean.emoji = raw.emoji;
+          return clean;
+        case 'wb-op': {
+          if (!sigRateOk(rk('wbop'), 400, 5000)) return null;
+          const op = sanitizeWbOp(raw.op);
+          if (!op) return null;
+          clean.op = op;
+          return clean;
+        }
+        case 'wb-snapshot':
+          if (!sigRateOk(rk('wbsnap'), 3, 10000)) return null;
+          if (typeof raw.dataUrl !== 'string' || raw.dataUrl.length > 8000000 || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(raw.dataUrl)) return null;
+          clean.dataUrl = raw.dataUrl;
+          return clean;
+        case 'gift-received':
+          if (target !== selfId || !sigRateOk(rk('gift'), 3, 10000)) return null;
+          clean.label = cleanStr(raw.label, 80);
+          clean.coins = Number.isFinite(raw.coins) ? Math.max(0, Math.min(1000, Math.floor(raw.coins))) : 0;
+          clean.itemId = cleanStr(raw.itemId, 40);
+          return clean;
+        default:
+          return null;
+      }
+    }
+
+    // Beim Abmelden: nicht benutzergebundene, potenziell sensible Daten aus dem localStorage entfernen.
+    function clearLocalUserData() {
+      try {
+        const exact = ['quaps_transcripts_v1', ACTIVITY_LOG_KEY, 'quaps_cal_muted_rem'];
+        const prefixes = ['quaps_notifs_', 'quaps_status_timer_'];
+        for (const k of Object.keys(localStorage)) {
+          if (exact.includes(k) || prefixes.some((p) => k.startsWith(p))) localStorage.removeItem(k);
+        }
+      } catch {}
+    }
     function extractUrls(text) {
       if (!text) return [];
       const matches = text.match(/https?:\/\/[^\s<>"']+/gi) || [];
@@ -1867,8 +2140,8 @@
           pack: SOUNDPACKS[cloudObj.pack] ? cloudObj.pack : this.settings.pack,
           volume: typeof cloudObj.volume === 'number' ? cloudObj.volume : this.settings.volume,
           dnd: typeof cloudObj.dnd === 'boolean' ? cloudObj.dnd : this.settings.dnd,
-          customFiles: { ...this.settings.customFiles, ...(cloudObj.customFiles || {}) },
-          soundboardCustom: Array.isArray(cloudObj.soundboardCustom) ? cloudObj.soundboardCustom : this.settings.soundboardCustom
+          customFiles: { ...pickAudioDataEntries(cloudObj.customFiles), ...this.settings.customFiles },
+          soundboardCustom: (this.settings.soundboardCustom && this.settings.soundboardCustom.length) ? this.settings.soundboardCustom : pickSoundboardClips(cloudObj.soundboardCustom)
         };
         try { localStorage.setItem('quaps_sound_v2', JSON.stringify(this.settings)); } catch {}
         this.listeners.forEach((fn) => fn({ ...this.settings }));
@@ -1882,8 +2155,8 @@
               pack: this.settings.pack,
               volume: this.settings.volume,
               dnd: this.settings.dnd,
-              customFiles: this.settings.customFiles,
-              soundboardCustom: this.settings.soundboardCustom
+              customFiles: Object.fromEntries(Object.entries(this.settings.customFiles || {}).map(([k, v]) => [k, { name: String(v?.name || '').slice(0, 60) }])),
+              soundboardCustom: (this.settings.soundboardCustom || []).map((c) => ({ id: c.id, label: c.label }))
             }
           });
         }
@@ -2402,9 +2675,9 @@
       return React.createElement(
         'div',
         { style: { position: 'relative', display: 'inline-flex', flexShrink: 0 } },
-        profile?.avatar_url
+        safeMediaSrc(profile?.avatar_url)
           ? React.createElement('img', {
-              src: profile.avatar_url,
+              src: safeMediaSrc(profile.avatar_url),
               alt: profile.username || 'Avatar',
               className: `avatar-circle ${frameClass}`,
               style: { width: size, height: size, ...frameStyle }
@@ -2481,8 +2754,20 @@ an.
       'gemini-3.0-flash'
     ];
 
+    // Gemini-Aufrufe laufen über die Supabase Edge Function 'quapssi-proxy' (JWT-geschützt, Rate-Limit, Modell-Allowlist).
+    async function callQuapsSIProxy(kind, model, payload) {
+      const { data, error } = await supabase.functions.invoke('quapssi-proxy', { body: { kind, model, ...payload } });
+      if (error) {
+        let msg = error.message || 'QuapsSI-Proxy nicht erreichbar.';
+        const status = error.context?.status;
+        try { const j = await error.context?.json?.(); if (j?.error) msg = j.error; } catch {}
+        const e = new Error(msg);
+        e.status = status;
+        throw e;
+      }
+      return { status: Number(data?.status) || 0, body: data?.body ?? null };
+    }
     async function runQuapsSI(promptText, historyRows, userId, writerProfile = null) {
-      const apiKey = QUAPSSI_EMBEDDED_KEY;
       const writerContext = writerProfile
         ? `\nAktuell schreibende Person: Name "${writerProfile.username || 'Nutzer'}", Rolle "${writerProfile.role || 'Mitglied'}", Level ${calcLevelFromXp(writerProfile.xp || 0)}.`
         : '';
@@ -2498,27 +2783,17 @@ an.
       let lastError = '';
 
       for (const modelName of QUAPSSI_MODELS) {
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(apiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: QUAPSSI_PERSONALITY + writerContext }] },
-              contents,
-              generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
-            })
-          }
-        );
-
-        if (res.ok) {
-          const json = await res.json();
-          reply = json?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+        const out = await callQuapsSIProxy('chat', modelName, {
+          systemInstruction: { parts: [{ text: QUAPSSI_PERSONALITY + writerContext }] },
+          contents,
+          generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
+        });
+        if (out.status === 200) {
+          reply = out.body?.candidates?.[0]?.content?.parts?.[0]?.text || null;
           if (reply) break;
         } else {
-          const txt = await res.text();
-          lastError = `Gemini API Fehler (${res.status}) bei ${modelName}: ${txt}`;
-          if (res.status !== 404) throw new Error(lastError);
+          lastError = `Gemini API Fehler (${out.status}) bei ${modelName}`;
+          if (out.status !== 404) throw new Error(lastError);
         }
       }
 
@@ -2544,20 +2819,28 @@ an.
 
     async function transcribeAudioClip(audioUrl) {
       if (!audioUrl) throw new Error('Keine Audio-URL gefunden.');
+      const MAX_BYTES = 8 * 1024 * 1024;
       let mimeType = 'audio/webm';
       let base64Data = '';
 
       if (audioUrl.startsWith('data:')) {
-        const match = audioUrl.match(/^data:([^;]+);base64,(.+)$/);
+        // Altbestand (frühere Fallback-Uploads)
+        const match = audioUrl.match(/^data:(audio\/[a-z0-9.+-]+)(?:;[^;,]*)*;base64,([A-Za-z0-9+/=]+)$/i);
         if (!match) throw new Error('Ungültiges Audio-Datenformat.');
-        mimeType = match[1].split(';')[0] || 'audio/webm';
+        mimeType = match[1].toLowerCase();
         base64Data = match[2];
+        if (base64Data.length * 0.75 > MAX_BYTES) throw new Error('Audio-Clip ist zu groß für direkte Transkription (> 8 MB).');
       } else {
-        const res = await fetch(audioUrl);
+        const safeUrl = sanitizeUrl(audioUrl);
+        if (!safeUrl || !safeUrl.startsWith(SUPABASE_URL + '/storage/')) {
+          throw new Error('Transkription ist nur für Audio aus dem Squad-Speicher möglich.');
+        }
+        const res = await fetch(safeUrl);
         if (!res.ok) throw new Error('Audio-Datei konnte nicht geladen werden.');
         const blob = await res.blob();
-        if (blob.size > 14 * 1024 * 1024) throw new Error('Audio-Clip ist zu groß für direkte Transkription (> 14 MB).');
-        mimeType = (blob.type || 'audio/webm').split(';')[0];
+        if (blob.size > MAX_BYTES) throw new Error('Audio-Clip ist zu groß für direkte Transkription (> 8 MB).');
+        mimeType = (blob.type || 'audio/webm').split(';')[0].toLowerCase();
+        if (!mimeType.startsWith('audio/')) throw new Error('Keine Audio-Datei.');
         base64Data = await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => {
@@ -2576,36 +2859,29 @@ an.
 
       for (const modelName of models) {
         try {
-          const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(QUAPSSI_EMBEDDED_KEY)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [
+          const out = await callQuapsSIProxy('transcribe', modelName, {
+            contents: [
+              {
+                role: 'user',
+                parts: [
                   {
-                    role: 'user',
-                    parts: [
-                      {
-                        text: 'Transkribiere diese Sprachnachricht bzw. diesen kurzen Audio-Clip wortgetreu auf Deutsch (oder in der gesprochenen Sprache). Gib nur das reine Transkript ohne Einleitung zurück. Wenn nichts verständlich ist, antworte kurz: "(Keine Sprache erkannt)".'
-                      },
-                      { inlineData: { mimeType, data: base64Data } }
-                    ]
-                  }
-                ],
-                generationConfig: { temperature: 0.1, maxOutputTokens: 1024 }
-              })
-            }
-          );
-          if (res.ok) {
-            const json = await res.json();
-            const text = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+                    text: 'Transkribiere diese Sprachnachricht bzw. diesen kurzen Audio-Clip wortgetreu auf Deutsch (oder in der gesprochenen Sprache). Gib nur das reine Transkript ohne Einleitung zurück. Wenn nichts verständlich ist, antworte kurz: "(Keine Sprache erkannt)".'
+                  },
+                  { inlineData: { mimeType, data: base64Data } }
+                ]
+              }
+            ],
+            generationConfig: { temperature: 0.1, maxOutputTokens: 1024 }
+          });
+          if (out.status === 200) {
+            const text = out.body?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
             if (text) return text;
           } else {
-            lastError = `Transkriptions-Fehler (${res.status})`;
+            lastError = `Transkriptions-Fehler (${out.status})`;
           }
         } catch (err) {
           lastError = err?.message || 'Netzwerkfehler';
+          if ([400, 401, 403, 429].includes(err?.status)) throw err; // kein Sinn, weitere Modelle zu probieren
         }
       }
       throw new Error(lastError || 'Transkription fehlgeschlagen.');
@@ -2697,14 +2973,12 @@ an.
             });
             if (error) throw error;
             if (data.user) {
+              // role/xp/level setzt ausschließlich der Server (Trigger) – nie der Client
               await supabase.from('profiles').upsert({
                 id: data.user.id,
                 username: username.trim(),
-                role: 'Member',
                 custom_status: 'online',
-                custom_status_text: 'Neu im Squad',
-                xp: 10,
-                level: 1
+                custom_status_text: 'Neu im Squad'
               });
             }
             soundEngine.play('upload_success');
@@ -2848,54 +3122,27 @@ an.
       const handleAvatarFileUpload = async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        if (!file.type.startsWith('image/')) {
-          onToast('Bitte eine Bilddatei (.png, .jpg, .webp, .gif) auswählen.');
+        let meta;
+        try {
+          meta = validateUpload(file, 'avatar');
+        } catch (err) {
+          onToast(err.message);
           return;
         }
         setUploadingAvatar(true);
         try {
-          const ext = (file.name.split('.').pop() || 'png').replace(/[^a-zA-Z0-9]/g, '');
-          const filePath = `avatars/${profile.id}_${Date.now()}.${ext}`;
-          const { error: upErr } = await supabase.storage
-            .from('vault')
-            .upload(filePath, file, { upsert: true });
-
-          if (!upErr) {
-            const { data: pub } = supabase.storage.from('vault').getPublicUrl(filePath);
-            if (pub?.publicUrl) {
-              setAvatarUrl(pub.publicUrl);
-              soundEngine.play('upload_success');
-              onToast('Profilbild hochgeladen. Jetzt Speichern klicken.');
-              setUploadingAvatar(false);
-              return;
-            }
-          }
-
-          const reader = new FileReader();
-          reader.onload = () => {
-            const img = new Image();
-            img.onload = () => {
-              const canvas = document.createElement('canvas');
-              const maxDim = 256;
-              const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-              canvas.width = Math.round(img.width * scale);
-              canvas.height = Math.round(img.height * scale);
-              const ctx = canvas.getContext('2d');
-              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-              setAvatarUrl(canvas.toDataURL('image/webp', 0.85));
-              soundEngine.play('upload_success');
-              onToast('Profilbild vorbereitet.');
-              setUploadingAvatar(false);
-            };
-            img.src = String(reader.result);
-          };
-          reader.readAsDataURL(file);
+          const url = await uploadUserFileToVault(file, 'avatar', `avatars/${profile.id}`, `avatar.${meta.ext}`, meta.mime);
+          setAvatarUrl(url);
+          soundEngine.play('upload_success');
+          onToast('Profilbild hochgeladen. Jetzt Speichern klicken.');
         } catch (err) {
           soundEngine.play('error_alert');
           onToast('Avatar-Upload Fehler: ' + err.message);
+        } finally {
           setUploadingAvatar(false);
         }
       };
+
 
       const handleSave = async (e) => {
         e.preventDefault();
@@ -2907,7 +3154,7 @@ an.
             custom_status: customStatus,
             custom_status_text: customStatusText.trim() || null,
             activity_text: activityText.trim() || null,
-            avatar_url: avatarUrl.trim() || null,
+            avatar_url: normalizeAvatarUrl(avatarUrl, profile.avatar_url),
             personality_quote: personalityQuote.trim() || null
           };
           let { data, error } = await supabase
@@ -3147,10 +3394,7 @@ an.
         if (!cleanRole) return;
         setUpdatingId(targetUser.id);
         try {
-          const { error } = await supabase
-            .from('profiles')
-            .update({ role: cleanRole, updated_at: new Date().toISOString() })
-            .eq('id', targetUser.id);
+          const { error } = await supabase.rpc('set_member_role', { p_user_id: targetUser.id, p_role: cleanRole });
           if (error) throw error;
           soundEngine.play('upload_success');
           await recordActivityLog(currentProfile?.username || 'Management', 'ROLLE_GEÄNDERT', `Rolle von ${targetUser.username} auf ${cleanRole} gesetzt`);
@@ -3336,7 +3580,14 @@ an.
 
       const handleUploadClip = (e) => {
         const file = e.target.files?.[0];
+        e.target.value = '';
         if (!file) return;
+        try {
+          validateUpload(file, 'clip');
+        } catch (err) {
+          onAddCustomClip({ error: err.message });
+          return;
+        }
         const reader = new FileReader();
         reader.onload = () => {
           const cleanLabel = file.name.replace(/\.[^.]+$/, '').slice(0, 18);
@@ -3347,7 +3598,6 @@ an.
           });
         };
         reader.readAsDataURL(file);
-        e.target.value = '';
       };
 
       return React.createElement(
@@ -4237,6 +4487,8 @@ an.
           if (!sig || sig.roomId !== callState.roomId) return;
           if (sig.fromUserId === currentUser.id) return;
           if (sig.targetUserId && sig.targetUserId !== currentUser.id) return;
+          // 1:1-Anruf: nur der Gesprächspartner darf Signale senden
+          if (!callState.isGroup && callState.peerUserId && sig.fromUserId !== callState.peerUserId) return;
 
           if (sig.type === 'soundboard-play' && sig.clip) {
             soundEngine.playSoundboardClip(sig.clip);
@@ -4284,6 +4536,7 @@ an.
               onToast(`${sig.fromUsername || 'Ein Mitglied'} hat den Channel verlassen.`);
             }
           } else if (sig.type === 'webrtc-offer') {
+            if (callState.status === 'incoming') return;
             const pc = await createPeerConnectionFor(sig.fromUserId, sig.fromUsername, false);
             if (!pc) return;
             await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
@@ -4304,7 +4557,7 @@ an.
             });
           } else if (sig.type === 'webrtc-answer') {
             const pc = pcsRef.current[sig.fromUserId];
-            if (pc) {
+            if (pc && pc.signalingState === 'have-local-offer') {
               await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
               await flushPendingIce(sig.fromUserId, pc);
             }
@@ -4434,6 +4687,7 @@ an.
             customClips: soundState.soundboardCustom,
             onTriggerClip: handleTriggerSoundboard,
             onAddCustomClip: (clip) => {
+              if (clip?.error) { onToast(clip.error); return; }
               soundEngine.addSoundboardClip(clip);
               onToast(`Clip ${clip.label} gespeichert.`);
             },
@@ -4584,6 +4838,7 @@ an.
           customClips: soundState.soundboardCustom,
           onTriggerClip: handleTriggerSoundboard,
           onAddCustomClip: (clip) => {
+              if (clip?.error) { onToast(clip.error); return; }
             soundEngine.addSoundboardClip(clip);
             onToast(`Clip ${clip.label} gespeichert.`);
           },
@@ -5039,8 +5294,8 @@ an.
               ? React.createElement('div', { style: { color: 'var(--text-muted)', fontSize: 13, padding: 20 } }, 'Füge oben einen YouTube-Link oder ein Tresor-Video ein, um gemeinsam zu schauen.')
               : activeMedia.ytId
               ? React.createElement('iframe', {
-                  src: `https://www.youtube.com/embed/${activeMedia.ytId}?autoplay=${activeMedia.isPlaying ? 1 : 0}`,
-                  allow: 'autoplay; encrypted-media; picture-in-picture',
+                  src: `https://www.youtube.com/embed/${encodeURIComponent(activeMedia.ytId)}?autoplay=${activeMedia.isPlaying ? 1 : 0}`,
+                  allow: 'autoplay; encrypted-media; picture-in-picture', sandbox: 'allow-scripts allow-same-origin allow-presentation allow-popups', referrerPolicy: 'strict-origin-when-cross-origin',
                   allowFullScreen: true,
                   style: { width: '100%', height: 340, border: 'none' }
                 })
@@ -5191,7 +5446,7 @@ an.
           }
         }
         if (notesRoom) {
-          await supabase.from('chat_room_members').upsert({ room_id: notesRoom.id, user_id: currentUser.id });
+          await supabase.from('chat_room_members').upsert({ room_id: notesRoom.id, user_id: currentUser.id }, { ignoreDuplicates: true });
         }
 
         // 2. Main Squad Gruppe
@@ -5214,7 +5469,7 @@ an.
             .eq('room_id', mainRoom.id);
 
           const presentIds = new Set((currentMembers || []).map((m) => m.user_id));
-          const missingIds = allProfileIds.filter((uid) => !presentIds.has(uid));
+          const missingIds = allProfileIds.filter((uid) => uid === currentUser.id && !presentIds.has(uid));
           if (missingIds.length > 0) {
             await supabase.from('chat_room_members').insert(
               missingIds.map((uid) => ({ room_id: mainRoom.id, user_id: uid }))
@@ -5531,26 +5786,20 @@ an.
           try { poll = JSON.parse(pollMatch[1]); } catch {}
           text = text.replace(pollMatch[0], '').trim();
         }
+        if (attachment) {
+          const kind = ['image', 'audio', 'video', 'file'].includes(attachment.type) ? attachment.type : 'file';
+          const safeUrl = kind === 'file' ? sanitizeUrl(attachment.url) : safeMediaSrc(attachment.url);
+          attachment = safeUrl
+            ? { ...attachment, type: kind, url: safeUrl, name: String(attachment.name || 'Anhang').slice(0, 120) }
+            : null;
+        }
         return { text, attachment, poll };
       };
 
       const uploadBlobOrFile = async (blobOrFile, fileName, mimeType) => {
-        const safeName = `${Date.now()}_${fileName.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-        const filePath = `chat/${currentUser.id}/${safeName}`;
-        const { error: upErr } = await supabase.storage.from('vault').upload(filePath, blobOrFile, {
-          contentType: mimeType || undefined
-        });
-        if (!upErr) {
-          const { data: pub } = supabase.storage.from('vault').getPublicUrl(filePath);
-          if (pub?.publicUrl) return pub.publicUrl;
-        }
-        return await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result));
-          reader.onerror = () => reject(new Error('Datei konnte nicht gelesen werden.'));
-          reader.readAsDataURL(blobOrFile);
-        });
+        return await uploadUserFileToVault(blobOrFile, 'chat', `chat/${currentUser.id}`, fileName, mimeType);
       };
+
 
       const uploadChatFileDirectly = async (file) => {
         if (!file || !activeRoomId) return;
@@ -5966,7 +6215,7 @@ an.
       const openMessageMenuAt = (msg, clientX, clientY) => {
         const isMine = msg.sender_id === currentUser.id;
         const canMod = isMine || canManage;
-        const canPin = canMod || isPinTokenActive(currentUser.id);
+        const canPin = canMod; // serverseitig durchgesetzt (RLS/Trigger)
         const bookmarked = isBookmarked(msg.id);
         const items = [
           {
@@ -6436,7 +6685,7 @@ an.
                             'div',
                             { key: vidId, className: 'yt-embed-card' },
                             React.createElement('iframe', {
-                              src: `https://www.youtube.com/embed/${vidId}`,
+                              src: `https://www.youtube.com/embed/${encodeURIComponent(vidId)}`, sandbox: 'allow-scripts allow-same-origin allow-presentation allow-popups', referrerPolicy: 'strict-origin-when-cross-origin', loading: 'lazy',
                               allowFullScreen: true,
                               style: { width: '100%', height: 185, border: 'none', display: 'block' }
                             }),
@@ -6505,7 +6754,7 @@ an.
                         parsed.attachment && parsed.attachment.type === 'file' && React.createElement(
                           'a',
                           {
-                            href: sanitizeUrl(parsed.attachment.url) || parsed.attachment.url,
+                            href: sanitizeUrl(parsed.attachment.url) || undefined,
                             target: '_blank',
                             rel: 'noopener noreferrer',
                             style: { marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 9, background: 'rgba(56, 189, 248, 0.14)', border: '1px solid rgba(56, 189, 248, 0.35)', color: '#7dd3fc', fontSize: 12, textDecoration: 'none' }
@@ -7844,23 +8093,11 @@ an.
 
       const uploadFileToVault = async (file, customTitle = '', targetFolder = folderName) => {
         if (!file) return null;
-        const safeName = `${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-        const filePath = `${currentUser.id}/${safeName}`;
-        const { error: upErr } = await supabase.storage.from('vault').upload(filePath, file);
-        let finalUrl = '';
-        if (!upErr) {
-          const { data: pub } = supabase.storage.from('vault').getPublicUrl(filePath);
-          finalUrl = pub?.publicUrl || '';
-        } else {
-          finalUrl = await new Promise((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result));
-            reader.readAsDataURL(file);
-          });
-        }
+        const finalUrl = await uploadUserFileToVault(file, 'vault', currentUser.id, file.name, file.type);
         const itemType = file.type.startsWith('image/') ? 'image' : file.type.startsWith('video/') ? 'video' : file.type.startsWith('audio/') ? 'audio' : 'file';
         return { finalUrl, itemType, defaultTitle: customTitle.trim() || file.name, folder: targetFolder || 'Briefings' };
       };
+
 
       const handleAddItem = async (e) => {
         e.preventDefault();
@@ -8015,7 +8252,7 @@ an.
             const uploader = profilesMap[it.uploader_id] || {};
             const isImg = it.item_type === 'image' || (it.media_url && /\.(png|jpe?g|gif|webp)(\?|$)/i.test(it.media_url));
             const isVid = it.item_type === 'video' || (it.media_url && /\.(mp4|webm|ogg|mov)(\?|$)/i.test(it.media_url));
-            const safeMediaUrl = sanitizeUrl(it.media_url);
+            const safeMediaUrl = sanitizeUrl(it.media_url) || safeMediaSrc(it.media_url);
 
             return React.createElement(
               'div',
@@ -8047,7 +8284,7 @@ an.
                 'div',
                 { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 6 } },
                 safeMediaUrl
-                  ? React.createElement('a', { href: safeMediaUrl, target: '_blank', rel: 'noopener noreferrer', style: { color: '#93c5fd', fontSize: 12, textDecoration: 'none' } }, 'Datei öffnen ↗')
+                  ? React.createElement('a', { href: sanitizeUrl(it.media_url) || undefined, target: '_blank', rel: 'noopener noreferrer', style: { color: '#93c5fd', fontSize: 12, textDecoration: 'none' } }, 'Datei öffnen ↗')
                   : React.createElement('span', { style: { fontSize: 11, color: 'var(--text-muted)' } }, 'Notiz'),
                 (canManage || it.uploader_id === currentUser.id) && React.createElement(
                   'button',
@@ -8097,7 +8334,7 @@ an.
       const [replyDrafts, setReplyDrafts] = useState({});
 
       const canManage = isManagementRole(currentProfile?.role);
-      const canPin = canManage || isPinTokenActive(currentUser.id);
+      const canPin = canManage; // serverseitig durchgesetzt (RLS/Trigger)
 
       const loadPosts = async () => {
         const { data, error } = await supabase.from('pinboard_posts').select('*').order('created_at', { ascending: false });
@@ -8672,14 +8909,20 @@ an.
 
       const handleCustomSoundUpload = (eventKey, e) => {
         const file = e.target.files?.[0];
+        e.target.value = '';
         if (!file) return;
+        try {
+          validateUpload(file, 'clip');
+        } catch (err) {
+          onToast(err.message);
+          return;
+        }
         const reader = new FileReader();
         reader.onload = () => {
-          soundEngine.setCustomSound(eventKey, { name: file.name, dataUrl: String(reader.result) });
+          soundEngine.setCustomSound(eventKey, { name: file.name.slice(0, 60), dataUrl: String(reader.result) });
           onToast(`Eigener Sound für ${eventKey} gespeichert.`);
         };
         reader.readAsDataURL(file);
-        e.target.value = '';
       };
 
       const moveNavModule = (idx, dir) => {
@@ -9350,12 +9593,8 @@ an.
         try {
           const blob = await new Promise((resolve) => out.toBlob(resolve, 'image/png'));
           const fileName = `taktik_board_${Date.now()}.png`;
-          let finalUrl = '';
-          try {
-            if (blob) finalUrl = await uploadBlobOrFile(blob, fileName, 'image/png');
-          } catch {
-            finalUrl = out.toDataURL('image/png');
-          }
+          if (!blob) throw new Error('Board konnte nicht exportiert werden.');
+          const finalUrl = await uploadUserFileToVault(blob, 'vault', userId, fileName, 'image/png');
           const timeLbl = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
           const boardTitle = `Taktik-Board ${dayStr()} ${timeLbl}`;
           let { data, error } = await supabase.from('vault_items').insert({
@@ -9698,8 +9937,9 @@ an.
       useEffect(() => {
         const a = audioRef.current;
         const tr = st.queue[cur];
-        if (a && tr) {
-          a.src = tr.url;
+        const safeTrackUrl = tr ? safeMediaSrc(tr.url) : null;
+        if (a && safeTrackUrl) {
+          a.src = safeTrackUrl;
           if (playing) a.play().catch(() => setPlaying(false));
         }
       }, [cur, st.queue.length]);
@@ -9948,7 +10188,7 @@ an.
           signalChannel?.send({
             type: 'broadcast',
             event: 'call-signal',
-            payload: { type: 'gift-received', targetUserId: giftTargetId, fromUsername: currentProfile.username || 'Squad', coins: amt, label: giftLabel }
+            payload: { type: 'gift-received', fromUserId: currentProfile.id, targetUserId: giftTargetId, fromUsername: currentProfile.username || 'Squad', coins: amt, label: giftLabel }
           });
         } else {
           const item = mergedCatalog.find((x) => x.id === giftItemId);
@@ -9963,7 +10203,7 @@ an.
           signalChannel?.send({
             type: 'broadcast',
             event: 'call-signal',
-            payload: { type: 'gift-received', targetUserId: giftTargetId, fromUsername: currentProfile.username || 'Squad', itemId: item.id, label: giftLabel }
+            payload: { type: 'gift-received', fromUserId: currentProfile.id, targetUserId: giftTargetId, fromUsername: currentProfile.username || 'Squad', itemId: item.id, label: giftLabel }
           });
         }
 
@@ -10447,6 +10687,7 @@ an.
       const [draftCalendarEvent, setDraftCalendarEvent] = useState(null);
 
       const [profilesMap, setProfilesMap] = useState({});
+      useEffect(() => { QUAPS_PROFILES = profilesMap; }, [profilesMap]);
       const [onlineUserIds, setOnlineUserIds] = useState(new Set([currentUser.id]));
       const [groupVoicePresence, setGroupVoicePresence] = useState({});
       const [preferredPeerId, setPreferredPeerId] = useState(null);
@@ -10621,7 +10862,7 @@ an.
             const fallbackName = currentUser.user_metadata?.username || currentUser.email?.split('@')[0] || 'Agent';
             const { data: created } = await supabase
               .from('profiles')
-              .upsert({ id: currentUser.id, username: fallbackName, role: 'Member', custom_status: 'online', xp: 10, level: 1 })
+              .upsert({ id: currentUser.id, username: fallbackName, custom_status: 'online' })
               .select('*')
               .single();
             if (created) map[currentUser.id] = created;
@@ -10662,7 +10903,7 @@ an.
           })
           .subscribe();
 
-        const pCh = supabase.channel('quaps-presence', { config: { presence: { key: currentUser.id } } });
+        const pCh = supabase.channel('quaps-presence', { config: { private: true, presence: { key: currentUser.id } } });
         presenceChannelRef.current = pCh;
 
         const syncPresenceState = () => {
@@ -10692,7 +10933,8 @@ an.
           .on('presence', { event: 'sync' }, syncPresenceState)
           .on('presence', { event: 'join' }, syncPresenceState)
           .on('presence', { event: 'leave' }, syncPresenceState)
-          .on('broadcast', { event: 'call-signal' }, ({ payload }) => {
+          .on('broadcast', { event: 'call-signal' }, ({ payload: rawPayload }) => {
+            const payload = sanitizeSignal(rawPayload, currentUser.id, QUAPS_PROFILES);
             if (!payload) return;
             if (payload.type === 'call-invite' && payload.targetUserId === currentUser.id) {
               setCallState((prev) => {
@@ -11116,6 +11358,7 @@ an.
           setAuthReady(true);
         });
         const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
+          if (_event === 'SIGNED_OUT') clearLocalUserData();
           setSession(s);
           setAuthReady(true);
         });
