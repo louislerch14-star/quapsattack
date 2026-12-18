@@ -2542,10 +2542,10 @@
     function getUserCosmeticData(userId) {
       const remote = (typeof QH_COSMETICS !== 'undefined' && QH_COSMETICS[userId]) ? QH_COSMETICS[userId] : {};
       const local = getLocalCosmeticsStore(userId);
-      const frameId = remote.frame || local.equipped?.frame || '';
-      const nameEffectId = remote.name_effect || local.equipped?.name_effect || '';
-      const bubbleId = remote.bubble || local.equipped?.bubble || '';
-      const jingleId = remote.jingle || local.equipped?.jingle || '';
+      const frameId = remote.frame || remote.equip?.frame || local.equipped?.frame || '';
+      const nameEffectId = remote.name_effect || remote.equip?.name_effect || local.equipped?.name_effect || '';
+      const bubbleId = remote.bubble || remote.equip?.bubble || local.equipped?.bubble || '';
+      const jingleId = remote.jingle || remote.equip?.jingle || local.equipped?.jingle || '';
       const frameItem = EXTENDED_SHOP_ITEMS.find((x) => x.id === frameId);
       const nameItem = EXTENDED_SHOP_ITEMS.find((x) => x.id === nameEffectId);
       const bubbleItem = EXTENDED_SHOP_ITEMS.find((x) => x.id === bubbleId);
@@ -3149,7 +3149,6 @@ an.
         setSaving(true);
         try {
           const basePayload = {
-            id: profile.id,
             username: username.trim() || profile.username,
             custom_status: customStatus,
             custom_status_text: customStatusText.trim() || null,
@@ -3157,16 +3156,12 @@ an.
             avatar_url: normalizeAvatarUrl(avatarUrl, profile.avatar_url),
             personality_quote: personalityQuote.trim() || null
           };
-          let { data, error } = await supabase
+          const { data, error } = await supabase
             .from('profiles')
-            .upsert({ ...basePayload, updated_at: new Date().toISOString() })
+            .update({ ...basePayload, updated_at: new Date().toISOString() })
+            .eq('id', profile.id)
             .select('*')
             .single();
-          if (error && error.message && error.message.includes('schema cache')) {
-            const retry = await supabase.from('profiles').upsert(basePayload).select('*').single();
-            data = retry.data;
-            error = retry.error;
-          }
           if (error) throw error;
           soundEngine.play('upload_success');
           onSaved(data);
@@ -7539,10 +7534,16 @@ an.
     // =========================================================================
     // 15. MODUL 2: KALENDER & EVENTS (+ .ics EXPORT & BROWSER-ERINNERUNG)
     // =========================================================================
+    function calendarTimeHHMM(value, fallback = '') {
+      if (!value) return fallback;
+      const match = String(value).match(/^(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/);
+      return match ? match[1] : fallback;
+    }
+
     function downloadEventIcs(ev) {
       const dateStr = (ev.event_date || '').replace(/-/g, '');
-      const sTime = (ev.start_time || '19:00').replace(/:/g, '') + '00';
-      const eTime = (ev.end_time || '21:00').replace(/:/g, '') + '00';
+      const sTime = calendarTimeHHMM(ev.start_time, '19:00').replace(':', '') + '00';
+      const eTime = calendarTimeHHMM(ev.end_time, '21:00').replace(':', '') + '00';
       const dtStart = `${dateStr}T${sTime}`;
       const dtEnd = `${dateStr}T${eTime}`;
       const cleanSummary = (ev.title || 'QuapsAttack Event').replace(/\r?\n/g, ' ');
@@ -7628,7 +7629,7 @@ an.
         const now = Date.now();
         for (const ev of events) {
           if (mutedReminderIds.includes(ev.id)) continue;
-          const st = ev.start_time || '19:00';
+          const st = calendarTimeHHMM(ev.start_time, '19:00');
           const dt = new Date(`${ev.event_date}T${st}:00`).getTime();
           if (Number.isNaN(dt)) continue;
           const remMin = Number(ev.reminder_minutes ?? 15);
@@ -7660,17 +7661,20 @@ an.
 
       const loadEvents = async () => {
         const { data, error } = await supabase.from('calendar_events').select('*').order('event_date', { ascending: true });
-        if (!error) setEvents(data || []);
+        if (error) throw error;
+        setEvents(data || []);
       };
 
       useEffect(() => {
-        loadEvents();
+        loadEvents().catch((err) => onToast('Kalender konnte nicht geladen werden: ' + qhErr(err)));
         const ch = supabase
           .channel('quaps-cal-rt')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'calendar_events' }, () => loadEvents())
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'calendar_events' }, () => {
+            loadEvents().catch((err) => onToast('Kalender konnte nicht aktualisiert werden: ' + qhErr(err)));
+          })
           .subscribe();
         return () => supabase.removeChannel(ch);
-      }, []);
+      }, [currentUser.id]);
 
       const handleCreateEvent = async (e) => {
         e.preventDefault();
@@ -7708,20 +7712,14 @@ an.
             creator_id: currentUser.id
           };
 
-          let { data, error } = await supabase.from('calendar_events').insert(baseRow).select('*').single();
-          if (error && error.message && (error.message.includes('schema cache') || error.message.includes('column'))) {
-            const { recurrence: _drop, ...withoutRec } = baseRow;
-            let retry = await supabase.from('calendar_events').insert(withoutRec).select('*').single();
-            if (retry.error && retry.error.message && retry.error.message.includes('schema cache')) {
-              retry = await supabase
-                .from('calendar_events')
-                .insert({ title: title.trim(), description: finalDesc, event_date: isoDate, creator_id: currentUser.id })
-                .select('*')
-                .single();
-            }
-            data = retry.data;
-            error = retry.error;
+          let result;
+          try {
+            result = await supabase.from('calendar_events').insert(baseRow).select('*').single();
+          } catch (err) {
+            firstErr = err;
+            break;
           }
+          const { data, error } = result;
           if (error) {
             firstErr = error;
             break;
@@ -7729,9 +7727,19 @@ an.
           if (data) createdRows.push(data);
         }
 
-        if (firstErr && createdRows.length === 0) {
-          soundEngine.play('error_alert');
-          onToast('Termin konnte nicht gespeichert werden: ' + firstErr.message);
+        if (firstErr) {
+          if (createdRows.length) {
+            setEvents((prev) => [...prev, ...createdRows]);
+            setTitle('');
+            setDescription('');
+            setInvitedIds([]);
+            setRecurrence('none');
+            onAwardXp?.('calendar_create', createdRows[0]?.id);
+            onToast(`${createdRows.length} von ${totalInstances} Terminen gespeichert. Der Rest ist fehlgeschlagen: ${firstErr.message}`);
+          } else {
+            soundEngine.play('error_alert');
+            onToast('Termin konnte nicht gespeichert werden: ' + firstErr.message);
+          }
         } else {
           soundEngine.play('calendar_event');
           if (createdRows.length) setEvents((prev) => [...prev, ...createdRows]);
@@ -7745,16 +7753,24 @@ an.
       };
 
       const handleRsvp = async (ev, status) => {
-        const nextRsvps = { ...(ev.rsvps || {}), [currentUser.id]: status };
-        setEvents((prev) => prev.map((item) => (item.id === ev.id ? { ...item, rsvps: nextRsvps } : item)));
-        await supabase.from('calendar_events').update({ rsvps: nextRsvps }).eq('id', ev.id);
+        try {
+          const { data, error } = await supabase.rpc('calendar_set_rsvp', { p_event_id: ev.id, p_status: status });
+          if (error) throw error;
+          if (data?.ok !== true || !data.rsvps) throw new Error('Der Server hat die Rückmeldung nicht bestätigt.');
+          setEvents((prev) => prev.map((item) => (item.id === ev.id ? { ...item, rsvps: data.rsvps } : item)));
+        } catch (err) {
+          onToast('Rückmeldung konnte nicht gespeichert werden: ' + qhErr(err));
+        }
       };
 
       const handleDeleteEvent = async (evId) => {
-        const { error } = await supabase.from('calendar_events').delete().eq('id', evId);
-        if (!error) {
+        try {
+          const { error } = await supabase.from('calendar_events').delete().eq('id', evId);
+          if (error) throw error;
           setEvents((prev) => prev.filter((ev) => ev.id !== evId));
           onToast('Termin gelöscht.');
+        } catch (err) {
+          onToast('Termin konnte nicht gelöscht werden: ' + qhErr(err));
         }
       };
 
@@ -7762,7 +7778,7 @@ an.
         const now = new Date(nowTick);
         const withDt = events
           .map((ev) => {
-            const timePart = ev.start_time && /^\d{2}:\d{2}$/.test(ev.start_time) ? ev.start_time : '23:59';
+            const timePart = calendarTimeHHMM(ev.start_time, '23:59');
             const dt = new Date(`${ev.event_date}T${timePart}:00`);
             return { ev, dt };
           })
@@ -7819,7 +7835,7 @@ an.
               React.createElement('span', { className: 'badge-green' }, formatCountdown(upcomingEvent.dt))
             ),
             React.createElement('div', { style: { fontSize: 12, color: 'var(--text-muted)' } },
-              `${upcomingEvent.ev.event_date}${upcomingEvent.ev.start_time ? ' · ' + upcomingEvent.ev.start_time : ''}${upcomingEvent.ev.end_time ? ' - ' + upcomingEvent.ev.end_time : ''}`
+              `${upcomingEvent.ev.event_date}${upcomingEvent.ev.start_time ? ' · ' + calendarTimeHHMM(upcomingEvent.ev.start_time) : ''}${upcomingEvent.ev.end_time ? ' - ' + calendarTimeHHMM(upcomingEvent.ev.end_time) : ''}`
             )
           ),
           React.createElement(
@@ -7915,7 +7931,7 @@ an.
                     (ev.start_time || ev.end_time) && React.createElement(
                       'span',
                       { className: 'badge-cyan' },
-                      `${ev.start_time || ''}${ev.end_time ? ' - ' + ev.end_time : ''}${durText ? ` (${durText})` : ''}`
+                      `${calendarTimeHHMM(ev.start_time)}${ev.end_time ? ' - ' + calendarTimeHHMM(ev.end_time) : ''}${durText ? ` (${durText})` : ''}`
                     ),
                     (ev.recurrence || /\[🔄\s*(Täglich|Wöchentlich|Monatlich)\]/.test(ev.description || '')) && React.createElement(
                       'span',
@@ -9406,6 +9422,7 @@ an.
         supabase.from('user_cosmetics').select('*')
       ]);
       if (st.error) throw st.error;
+      if (cos.error) throw cos.error;
       if (items.data) SHOP = items.data;
       if (cos.data) { QH_COSMETICS = {}; cos.data.forEach((c) => { QH_COSMETICS[c.user_id] = c; }); }
       const d = st.data || {};
@@ -9413,7 +9430,15 @@ an.
         actions_today: d.actions_today || 0, kinds_today: d.kinds_today || 0, quest_claimed: !!d.quest_claimed, boosts: d.boosts || [], xp_today: d.xp_today || 0, coins_today: d.coins_today || 0 };
       applyQuapsEquip(QH_REMOTE);
       window.dispatchEvent(new CustomEvent('quaps-hub-update'));
+      window.dispatchEvent(new CustomEvent('quaps-cosmetics-updated', { detail: { remote: true } }));
       return QH_REMOTE;
+    }
+    async function qhRefreshCosmetics() {
+      const { data, error } = await supabase.from('user_cosmetics').select('*');
+      if (error) throw error;
+      QH_COSMETICS = {};
+      (data || []).forEach((c) => { QH_COSMETICS[c.user_id] = c; });
+      window.dispatchEvent(new CustomEvent('quaps-cosmetics-updated', { detail: { remote: true } }));
     }
     // Belohnung anfragen – der Server prüft, ob die Aktion wirklich stattfand (Cooldown, Limits, Verifikation)
     async function quapsReward(action, ref) {
@@ -9827,6 +9852,7 @@ an.
       currentUser,
       currentProfile,
       profilesMap,
+      onRefreshProfiles,
       callState,
       signalChannel,
       statusTimer,
@@ -9863,6 +9889,7 @@ an.
 
       // Mystery-Box Modal
       const [crateModal, setCrateModal] = useState(null); // { opening: bool, reward: obj|null }
+      const crateOpeningRef = useRef(false);
 
       // Gifting Modal
       const [giftModalOpen, setGiftModalOpen] = useState(false);
@@ -9871,6 +9898,8 @@ an.
       const [giftCoinsAmt, setGiftCoinsAmt] = useState(25);
       const [giftItemId, setGiftItemId] = useState('');
       const [giftPostMainSquad, setGiftPostMainSquad] = useState(true);
+      const [xpExchangeBusy, setXpExchangeBusy] = useState(false);
+      const [xpExchangeDay, setXpExchangeDay] = useState(() => localStorage.getItem(`quaps_xp_exchange_day_${uid}`) || '');
 
       // Tages-Glücksrad
       const [wheelSpinning, setWheelSpinning] = useState(false);
@@ -9899,6 +9928,10 @@ an.
           window.removeEventListener('quaps-cosmetics-updated', fc);
           clearInterval(t);
         };
+      }, [uid]);
+
+      useEffect(() => {
+        setXpExchangeDay(localStorage.getItem(`quaps_xp_exchange_day_${uid}`) || '');
       }, [uid]);
 
       useEffect(() => {
@@ -10016,6 +10049,32 @@ an.
         setExtStore(nextStore);
       };
 
+      const persistEquippedCosmetic = async (category, itemId) => {
+        let patch = { user_id: uid };
+        if (category === 'title') {
+          const { data: current, error: readError } = await supabase
+            .from('user_cosmetics')
+            .select('equip')
+            .eq('user_id', uid)
+            .maybeSingle();
+          if (readError) throw readError;
+          const equip = { ...(current?.equip || {}) };
+          if (itemId) equip.title = itemId;
+          else delete equip.title;
+          patch.equip = equip;
+        } else {
+          patch[category] = itemId || null;
+        }
+        const { data, error } = await supabase
+          .from('user_cosmetics')
+          .upsert(patch, { onConflict: 'user_id' })
+          .select('*')
+          .single();
+        if (error) throw error;
+        QH_COSMETICS[uid] = data;
+        window.dispatchEvent(new CustomEvent('quaps-cosmetics-updated', { detail: { userId: uid } }));
+      };
+
       // Zusammengeführter Shop-Katalog (DB SHOP + EXTENDED_SHOP_ITEMS)
       const mergedCatalog = useMemo(() => {
         const map = new Map();
@@ -10060,16 +10119,24 @@ an.
           onToast(`Gekauft: ${it.label}`);
           return;
         }
-        // Try DB RPC first even for new items/deals, fallback smoothly if item not in DB table yet
+        // New cosmetics may not exist in the server catalog yet; only that case uses the local catalog fallback.
+        let rpcError = null;
         try {
           const fn = customPrice != null ? 'buy_daily_deal' : 'buy_item';
           const { error } = await supabase.rpc(fn, { p_item_id: it.id });
+          if (error) throw error;
           if (!error) {
             await reload();
             onToast(`Gekauft: ${it.label}`);
             return;
           }
-        } catch {}
+        } catch (err) {
+          rpcError = err;
+        }
+        if (rpcError && !String(rpcError.message || rpcError).includes('ITEM_NOT_FOUND')) {
+          onToast(qhErr(rpcError));
+          return;
+        }
         updateExtStore((s) => {
           const isCons = it.category === 'consumable' || it.type === 'consumable';
           const nextCoinsDelta = Number(s.coinsDelta || 0) - priceToPay;
@@ -10087,9 +10154,18 @@ an.
 
       const equip = async (it) => {
         if (it.isDbItem && ['accent', 'frame', 'title'].includes(it.type)) {
-          await rpc('equip_item', { p_item_id: it.id });
+          const result = await rpc('equip_item', { p_item_id: it.id });
+          if (!result) return;
         }
         const cat = it.category || it.type;
+        if (['frame', 'name_effect', 'bubble', 'jingle', 'title'].includes(cat)) {
+          try {
+            await persistEquippedCosmetic(cat, it.id);
+          } catch (err) {
+            onToast('Ausrüstung konnte nicht squadweit gespeichert werden: ' + qhErr(err));
+            return;
+          }
+        }
         updateExtStore((s) => ({
           ...s,
           equipped: { ...(s.equipped || {}), [cat]: it.id }
@@ -10100,7 +10176,16 @@ an.
 
       const unequip = async (type) => {
         if (['accent', 'frame', 'title'].includes(type)) {
-          try { await rpc('unequip_item', { p_type: type }); } catch {}
+          const result = await rpc('unequip_item', { p_type: type });
+          if (!result) return;
+        }
+        if (['frame', 'name_effect', 'bubble', 'jingle', 'title'].includes(type)) {
+          try {
+            await persistEquippedCosmetic(type, null);
+          } catch (err) {
+            onToast('Ausrüstung konnte nicht abgelegt werden: ' + qhErr(err));
+            return;
+          }
         }
         updateExtStore((s) => {
           const eq = { ...(s.equipped || {}) };
@@ -10115,10 +10200,16 @@ an.
         const dbQty = Number(st.qty?.[it.id] || 0);
         if (localQty + dbQty <= 0) return;
 
-        try {
-          const { error } = await supabase.rpc('use_consumable', { p_item_id: it.id });
-          if (!error) await reload();
-        } catch {}
+        if (localQty <= 0) {
+          try {
+            const { error } = await supabase.rpc('use_consumable', { p_item_id: it.id });
+            if (error) throw error;
+          } catch (err) {
+            onToast(qhErr(err));
+            return;
+          }
+          await reload().catch((err) => onToast('Item eingelöst, Anzeige konnte aber nicht aktualisiert werden: ' + qhErr(err)));
+        }
 
         updateExtStore((s) => {
           const cons = { ...(s.consumables || {}) };
@@ -10137,37 +10228,55 @@ an.
 
       const handleOpenMysteryBox = async () => {
         const cratePrice = 75;
+        if (crateOpeningRef.current) return;
         if (effectiveCoins < cratePrice) {
           onToast(`Du brauchst ${cratePrice} 🪙 für eine Squad-Crate.`);
           return;
         }
+        crateOpeningRef.current = true;
         setCrateModal({ opening: true, reward: null });
-        let reward = null;
         try {
           const { data, error } = await supabase.rpc('open_mystery_box', { p_box_type: 'squad_crate' });
-          if (!error && data?.reward) {
-            reward = data.reward;
-            await reload();
-          }
-        } catch {}
+          if (error) throw error;
+          if (!data?.reward || typeof data.reward !== 'object') throw new Error('Der Server hat keine gültige Crate-Belohnung zurückgegeben.');
+          setTimeout(() => {
+            crateOpeningRef.current = false;
+            soundEngine.play('easter_egg');
+            setCrateModal({ opening: false, reward: data.reward });
+          }, 1250);
+          reload().catch((err) => onToast('Crate geöffnet, Shop-Anzeige konnte nicht aktualisiert werden: ' + qhErr(err)));
+        } catch (err) {
+          crateOpeningRef.current = false;
+          setCrateModal(null);
+          onToast('Crate konnte nicht sicher geöffnet werden: ' + qhErr(err));
+        }
+      };
 
-        setTimeout(() => {
-          if (!reward) {
-            const picked = MYSTERY_CRATE_REWARDS[Math.floor(Math.random() * MYSTERY_CRATE_REWARDS.length)];
-            reward = picked;
-            updateExtStore((s) => {
-              let coinsDelta = Number(s.coinsDelta || 0) - cratePrice;
-              const owned = [...(s.owned || [])];
-              const cons = { ...(s.consumables || {}) };
-              if (picked.type === 'coins') coinsDelta += picked.amount;
-              else if (picked.type === 'item' && picked.itemId && !owned.includes(picked.itemId)) owned.push(picked.itemId);
-              else if (picked.type === 'consumable' && picked.itemId) cons[picked.itemId] = (cons[picked.itemId] || 0) + 1;
-              return { ...s, coinsDelta, owned, consumables: cons };
-            });
+      const handleExchangeXp = async () => {
+        const xpCost = 1000;
+        const today = dayStr();
+        if (xpExchangeBusy || xpExchangeDay === today || Number(currentProfile.xp || 0) < xpCost) return;
+        setXpExchangeBusy(true);
+        try {
+          const { data, error } = await supabase.rpc('exchange_xp_for_coins', { p_xp_amount: xpCost });
+          if (error) throw error;
+          if (data?.ok !== true || Number(data.xp_spent) !== xpCost || Number(data.coins_awarded) !== 10) {
+            throw new Error(data?.error || 'Der Server hat den XP-Tausch nicht bestätigt.');
           }
-          soundEngine.play('easter_egg');
-          setCrateModal({ opening: false, reward });
-        }, 1250);
+          localStorage.setItem(`quaps_xp_exchange_day_${uid}`, today);
+          setXpExchangeDay(today);
+          onToast('🔄 1.000 XP wurden in 10 🪙 umgewandelt.');
+          try {
+            await reload();
+            await onRefreshProfiles?.();
+          } catch (err) {
+            onToast('XP-Tausch durchgeführt, Anzeige konnte aber nicht aktualisiert werden: ' + qhErr(err));
+          }
+        } catch (err) {
+          onToast('XP-Tausch fehlgeschlagen: ' + qhErr(err));
+        } finally {
+          setXpExchangeBusy(false);
+        }
       };
 
       const handleSendGift = async (e) => {
@@ -10181,10 +10290,8 @@ an.
           const amt = Math.max(5, Math.min(1000, Number(giftCoinsAmt) || 0));
           if (effectiveCoins < amt) { onToast('Nicht genug QuapsCoins.'); return; }
           giftLabel = `${amt} 🪙 QuapsCoins`;
-          try {
-            await supabase.rpc('gift_to_member', { p_recipient_id: giftTargetId, p_coins: amt, p_item_id: null });
-          } catch {}
-          updateExtStore((s) => ({ ...s, coinsDelta: Number(s.coinsDelta || 0) - amt }));
+          const { error } = await supabase.rpc('gift_to_member', { p_recipient_id: giftTargetId, p_coins: amt, p_item_id: null });
+          if (error) { onToast(qhErr(error)); return; }
           signalChannel?.send({
             type: 'broadcast',
             event: 'call-signal',
@@ -10196,16 +10303,15 @@ an.
           const price = Number(item.price || 50);
           if (effectiveCoins < price) { onToast('Nicht genug QuapsCoins für dieses Geschenk.'); return; }
           giftLabel = item.label;
-          try {
-            await supabase.rpc('gift_to_member', { p_recipient_id: giftTargetId, p_coins: 0, p_item_id: item.id });
-          } catch {}
-          updateExtStore((s) => ({ ...s, coinsDelta: Number(s.coinsDelta || 0) - price }));
+          const { error } = await supabase.rpc('gift_to_member', { p_recipient_id: giftTargetId, p_coins: 0, p_item_id: item.id });
+          if (error) { onToast(qhErr(error)); return; }
           signalChannel?.send({
             type: 'broadcast',
             event: 'call-signal',
             payload: { type: 'gift-received', fromUserId: currentProfile.id, targetUserId: giftTargetId, fromUsername: currentProfile.username || 'Squad', itemId: item.id, label: giftLabel }
           });
         }
+        await reload().catch((err) => onToast('Geschenk gesendet, Anzeige konnte nicht aktualisiert werden: ' + qhErr(err)));
 
         if (giftPostMainSquad) {
           try {
@@ -10321,7 +10427,7 @@ an.
           if (shopRarityFilter !== 'all' && it.rarity !== shopRarityFilter) return false;
           if (shopCategoryFilter !== 'all') {
             const cat = it.category || it.type;
-            if (shopCategoryFilter === 'cosmetic' && !['badge', 'title', 'accent', 'jukebox', 'boost'].includes(cat)) return false;
+            if (shopCategoryFilter === 'cosmetic' && !['badge', 'title', 'accent', 'jukebox', 'boost', 'frame', 'name_effect', 'bubble', 'jingle'].includes(cat)) return false;
             else if (shopCategoryFilter !== 'cosmetic' && cat !== shopCategoryFilter) return false;
           }
           return true;
@@ -10516,7 +10622,21 @@ an.
                 hh('button', { type: 'button', className: 'btn-primary', style: { fontSize: 11.5 }, disabled: st.actions_today < 5 || st.kinds_today < 3 || st.quest_claimed, onClick: claim }, st.quest_claimed ? 'Quest ✓' : '+25 🪙 Quest'),
                 hh('button', { type: 'button', className: 'btn-primary', style: { fontSize: 11.5, background: 'linear-gradient(135deg, #8b5cf6, #ec4899)' }, onClick: handleOpenMysteryBox }, '📦 Squad-Crate (🪙 75)'),
                 hh('button', { type: 'button', className: 'btn-secondary', style: { fontSize: 11.5 }, onClick: () => { setGiftTargetId(otherMembers[0]?.id || ''); setGiftItemId(mergedCatalog[0]?.id || ''); setGiftModalOpen(true); } }, '🎁 Verschenken')
-              )
+              ),
+              hh('div', { style: { fontSize: 11, color: 'var(--text-muted)' } }, 'Crates werden serverseitig abgerechnet und vergeben; bei Verbindungsfehlern gehen keine Coins verloren.')
+          ),
+
+          Box('🔄 XP IN COINS TAUSCHEN',
+              hh('div', { style: { fontSize: 12 } }, '1.000 XP → 10 🪙 · höchstens 1× pro Tag'),
+              hh('div', { style: { fontSize: 11, color: 'var(--text-muted)' } }, `Dein aktueller Stand: ${Number(currentProfile.xp || 0)} XP`),
+              hh('button', {
+                type: 'button',
+                className: 'btn-primary',
+                style: { fontSize: 11.5 },
+                disabled: xpExchangeBusy || xpExchangeDay === dayStr() || Number(currentProfile.xp || 0) < 1000,
+                onClick: handleExchangeXp
+              }, xpExchangeBusy ? 'Tausch läuft…' : xpExchangeDay === dayStr() ? '✓ Heute bereits getauscht' : Number(currentProfile.xp || 0) < 1000 ? '🔒 Benötigt 1.000 XP' : '1.000 XP gegen 10 🪙 tauschen'),
+              hh('div', { style: { fontSize: 10.5, color: 'var(--text-muted)' } }, 'Der Tausch wird serverseitig geprüft und kann nicht rückgängig gemacht werden.')
             )
           ),
 
@@ -10581,7 +10701,7 @@ an.
                 hh(StyledUsername, { profile: p, fallbackName: 'Agent', style: { fontWeight: 700 } }),
                 (() => {
                   const c = QH_COSMETICS[p.id] || {};
-                  const ti = mergedCatalog.find((x) => x.id === c.equip?.title);
+                  const ti = mergedCatalog.find((x) => x.id === (c.title || c.equip?.title));
                   const bd = (c.badges || []).map((id) => mergedCatalog.find((x) => x.id === id)?.label?.split(' ')[0]).filter(Boolean).join(' ');
                   return [ti ? hh('span', { key: 't', style: { fontSize: 11, color: 'var(--text-muted)' } }, ti.value || ti.label) : null, bd ? hh('span', { key: 'b', style: { fontSize: 12 } }, bd) : null];
                 })()
@@ -10705,6 +10825,7 @@ an.
 
       const presenceChannelRef = useRef(null);
       const voiceMinutesTimerRef = useRef(null);
+      const cosmeticsRefreshErrorRef = useRef(false);
 
       useEffect(() => {
         soundEngine.setUserId(currentUser.id);
@@ -10719,6 +10840,28 @@ an.
         const onSplit = (e) => setSplitNav(e.detail || null);
         window.addEventListener('quaps-split', onSplit);
         return () => window.removeEventListener('quaps-split', onSplit);
+      }, [currentUser.id]);
+
+      useEffect(() => {
+        const syncCosmetics = () => {
+          qhRefreshCosmetics()
+            .then(() => { cosmeticsRefreshErrorRef.current = false; })
+            .catch((err) => {
+              if (!cosmeticsRefreshErrorRef.current) {
+                onToast('Ausrüstung der Squad konnte nicht aktualisiert werden: ' + qhErr(err));
+                cosmeticsRefreshErrorRef.current = true;
+              }
+            });
+        };
+        const channel = supabase
+          .channel('quaps-user-cosmetics')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'user_cosmetics' }, syncCosmetics)
+          .subscribe();
+        const refreshTimer = setInterval(syncCosmetics, 60000);
+        return () => {
+          clearInterval(refreshTimer);
+          supabase.removeChannel(channel);
+        };
       }, [currentUser.id]);
 
       useEffect(() => {
@@ -11226,7 +11369,7 @@ an.
               onToast
             }),
             activeNav === 'hub' && React.createElement(QuapsHubModule, {
-              currentUser, currentProfile, profilesMap, callState, onToast,
+              currentUser, currentProfile, profilesMap, callState, onToast, onRefreshProfiles: loadAllProfiles,
               onNavigate: (id) => setActiveNav(id), onOpenBoard: () => setBoardOpen(true)
             }),
             splitNav === 'kanban' && ['chat', 'hub'].includes(activeNav) && React.createElement('div', null, React.createElement(KanbanModule, { currentUser, currentProfile, profilesMap, onAwardXp: awardXp, onToast })),
